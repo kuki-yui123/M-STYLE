@@ -1,0 +1,1384 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Homepage</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/homepg_header.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/homepage.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/login_first_modal.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/pagination.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.2/font/bootstrap-icons.min.css">
+</head>
+
+<body>
+    <header>
+        <div class="top-header">
+            <div class="logo-container">
+                <a href="/">
+                    <img src="{{ url_for('static', filename='images/MStyle Logos/MStyle_logo1.png') }}" alt="Fastique"
+                        class="brand-logo">
+                    <span class="brand-text">Style</span>
+                </a>
+            </div>
+
+            <!-- Navigation Menu -->
+            <nav class="main-nav">
+                <ul class="nav-links">
+                    <li><a href="/" class="nav-link"><i class="fas fa-home"></i> Home</a></li>
+                    <li class="dropdown">
+                        <a href="#" class="nav-link"><i class="fas fa-th-large"></i> Categories <i
+                                class="fas fa-chevron-down"></i></a>
+                        <div class="dropdown-menu">
+                            <a href="/suits">Suits & Blazers</a>
+                            <a href="/casual">Casual Shirts & Pants</a>
+                            <a href="/outerwear">Outerwear & Jackets</a>
+                            <a href="/activewear">Activewear & Fitness</a>
+                            <a href="/shoes">Shoes & Accessories</a>
+                            <a href="/grooming">Grooming Products</a>
+                        </div>
+                    </li>
+                </ul>
+            </nav>
+
+            <!-- Integrated Search Bar -->
+            <div class="header-search-container">
+                <div class="search-wrapper">
+                    <input type="text" id="search-input" placeholder="Search for premium menswear..."
+                        class="header-search-bar">
+                    <button type="button" class="header-search-btn" onclick="performSearch()" title="Search">
+                        <i class="fas fa-search"></i>
+                    </button>
+                    <div class="search-suggestions" id="search-suggestions"></div>
+                </div>
+            </div>
+
+            <div class="right-controls">
+                <!-- Quick Actions -->
+                <!-- Notifications -->
+                <div class="notifications-dropdown" id="notificationsDropdown">
+                    <button class="dropdown-btn notifications-btn" onclick="toggleNotificationsDropdown(event)"
+                        title="Order Updates">
+                        <i class="bi bi-bell"></i>
+                        <span class="notification-badge" id="notificationBadge">0</span>
+                    </button>
+                    <div class="dropdown-content notifications-content">
+                        <div class="dropdown-header">
+                            <h4>Notifications</h4>
+                            <div class="header-actions">
+                                <button class="mark-all-read" onclick="markAllAsRead()" title="Mark all as read">
+                                    <i class="bi bi-check2-all"></i>
+                                    Mark as read
+                                </button>
+                                <button class="delete-all-btn" onclick="deleteAllNotifications()"
+                                    title="Delete all notifications">
+                                    <i class="bi bi-trash"></i>
+                                    Delete all
+                                </button>
+                            </div>
+                        </div>
+                        <div class="notifications-list" id="notificationsList">
+                            <div class="no-notifications">
+                                <i class="bi bi-bell-slash"></i>
+                                <p>No new notifications</p>
+                            </div>
+                        </div>
+                        <div class="dropdown-footer">
+                            <a href="{{ url_for('orders') }}" class="view-all-link">
+                                <i class="bi bi-bag"></i>
+                                View all orders
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Cart -->
+                <div class="cart-dropdown" id="cartDropdown">
+                    <button class="dropdown-btn cart-btn" onclick="toggleCartDropdown(event)" title="Shopping Cart">
+                        <i class="fas fa-shopping-cart"></i>
+                        <span class="cart-badge" id="cartBadge">0</span>
+                    </button>
+                    <div class="dropdown-content cart-content">
+                        <div class="dropdown-header">
+                            <h4>Shopping Cart</h4>
+                            <div class="header-actions">
+                                <button class="clear-cart-btn" onclick="clearCart()" title="Clear cart">
+                                    <i class="bi bi-trash"></i>
+                                    Clear cart
+                                </button>
+                            </div>
+                        </div>
+                        <div class="cart-items-list" id="cartItemsList">
+                            <div class="no-cart-items">
+                                <i class="bi bi-cart-x"></i>
+                                <p>Your cart is empty</p>
+                            </div>
+                        </div>
+                        <div class="dropdown-footer">
+                            <div class="cart-total" id="cartTotal">
+                                <span class="total-label">Total: </span>
+                                <span class="total-amount">₱0.00</span>
+                            </div>
+                            <a href="{{ url_for('cart') }}" class="view-cart-link">
+                                <i class="bi bi-cart"></i>
+                                View Cart & Checkout
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Login/Signup Buttons -->
+                <div class="auth-buttons">
+                    <a href="/login" class="auth-btn login-btn">
+                        <i class="fas fa-sign-in-alt"></i>
+                        <span>Sign In</span>
+                    </a>
+                    <a href="/register" class="auth-btn signup-btn">
+                        <i class="fas fa-user-plus"></i>
+                        <span>Sign Up</span>
+                    </a>
+                </div>
+
+                <!-- Mobile Menu Toggle -->
+                <button class="mobile-menu-toggle" id="mobile-menu-toggle" title="Open mobile menu">
+                    <span class="hamburger-line"></span>
+                    <span class="hamburger-line"></span>
+                    <span class="hamburger-line"></span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Mobile Navigation Menu -->
+        <div class="mobile-nav" id="mobile-nav">
+            <div class="mobile-nav-content">
+                <div class="mobile-search">
+                    <input type="text" placeholder="Search products..." class="mobile-search-input">
+                    <button class="mobile-search-btn" title="Search">
+                        <i class="fas fa-search"></i>
+                    </button>
+                </div>
+                <nav class="mobile-nav-links">
+                    <a href="/suits">Suits & Blazers</a>
+                    <a href="/casual">Casual Shirts & Pants</a>
+                    <a href="/outerwear">Outerwear & Jackets</a>
+                    <a href="/activewear">Activewear & Fitness</a>
+                    <a href="/shoes">Shoes & Accessories</a>
+                    <a href="/grooming">Grooming Products</a>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="hero-section">
+        <!-- Geometric Background Elements -->
+        <div class="hero-geometric-bg">
+            <div class="geometric-shape shape-1"></div>
+            <div class="geometric-shape shape-2"></div>
+            <div class="geometric-shape shape-3"></div>
+            <div class="geometric-shape shape-4"></div>
+            <div class="geometric-shape shape-5"></div>
+        </div>
+
+        <!-- Animated Background Elements -->
+        <div class="hero-background-overlay"></div>
+        <div class="floating-elements">
+            <div class="floating-shape shape-1"></div>
+            <div class="floating-shape shape-2"></div>
+            <div class="floating-shape shape-3"></div>
+            <div class="floating-shape shape-4"></div>
+        </div>
+
+        <!-- Particle System -->
+        <div class="particles-container">
+            <div class="particle"></div>
+            <div class="particle"></div>
+            <div class="particle"></div>
+            <div class="particle"></div>
+            <div class="particle"></div>
+            <div class="particle"></div>
+            <div class="particle"></div>
+            <div class="particle"></div>
+        </div>
+
+        <!-- Hero Content Wrapper -->
+        <div class="hero-wrapper">
+            <!-- Left Content Section -->
+            <div class="hero-content-section">
+                <div class="hero-content">
+                    <h1 class="hero-title">
+                        <span class="title-line">Craft Your</span>
+                        <span class="title-line highlight">
+                            <span class="highlight-text" id="dynamic-text">Signature Style</span>
+                            <div class="title-underline"></div>
+                        </span>
+                    </h1>
+
+                    <p class="hero-description">
+                        Discover our curated collection of premium menswear, from executive suits to casual essentials.
+                        Each piece is designed to elevate your confidence and make a lasting impression.
+                    </p>
+
+                    <!-- Enhanced Buttons -->
+                    <div class="hero-buttons">
+                        <a href="#featured-products" class="hero-btn primary">
+                            <span class="btn-text">Shop Now</span>
+                            <span class="btn-icon"><i class="fas fa-arrow-right"></i></span>
+                            <div class="btn-ripple"></div>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Image Section - Promotional Products -->
+            <div class="hero-image-section">
+                <div class="hero-image-container">
+                    <div class="hero-carousel">
+                        {% if promotional_products %}
+                        {% for product in promotional_products[:4] %}
+                        <div class="hero-image-slide {% if loop.first %}active{% endif %}">
+                            <div class="promotional-product-card">
+                                {% set images = product.image.split(',') if product.image else [] %}
+                                {% if images and images[0].strip() %}
+                                <img src="{{ url_for('static', filename='images/uploads/' + images[0].strip()) }}"
+                                    alt="{{ product.name }}" class="promotional-product-image">
+                                {% else %}
+                                <div class="promotional-product-placeholder">
+                                    <i class="fas fa-image"></i>
+                                    <span>{{ product.name }}</span>
+                                </div>
+                                {% endif %}
+
+                                <!-- Promotion Badge - Always Visible -->
+                                <div class="promotion-badge">
+                                    {% if product.promotion_type == 'percentage' %}
+                                    {{ (product.promotion_discount|float)|int }}% OFF
+                                    {% elif product.promotion_type == 'fixed' %}
+                                    ₱{{ (product.promotion_discount|float)|int }} OFF
+                                    {% elif product.promotion_type == 'buy_one_get_one' %}
+                                    BUY ONE GET ONE
+                                    {% elif product.promotion_type == 'free_shipping' %}
+                                    FREE SHIPPING
+                                    {% else %}
+                                    SPECIAL
+                                    {% endif %}
+                                </div>
+
+                                <div class="promotional-overlay">
+                                    <div class="promotional-content">
+                                        <h3>{{ product.name }}</h3>
+                                        <div class="price-section">
+                                            {% set original_price = product.price|float if product.price else 0.0 %}
+                                            {% set discount_value = product.promotion_discount|float if
+                                            product.promotion_discount else 0.0 %}
+                                            {% if product.promotion_type == 'percentage' and discount_value > 0 %}
+                                            <span class="original-price">₱{{ "%.2f"|format(original_price) }}</span>
+                                            {% set sale_price = original_price * (1 - discount_value/100) %}
+                                            {% set sale_price = sale_price if sale_price > 0 else 0.0 %}
+                                            <span class="sale-price">₱{{ "%.2f"|format(sale_price) }}</span>
+                                            {% elif product.promotion_type == 'fixed' and discount_value > 0 %}
+                                            <span class="original-price">₱{{ "%.2f"|format(original_price) }}</span>
+                                            {% set sale_price = original_price - discount_value %}
+                                            {% set sale_price = sale_price if sale_price > 0 else 0.0 %}
+                                            <span class="sale-price">₱{{ "%.2f"|format(sale_price) }}</span>
+                                            {% else %}
+                                            <span class="sale-price">₱{{ "%.2f"|format(original_price) }}</span>
+                                            {% endif %}
+                                        </div>
+
+                                        <div class="promotional-actions">
+                                            <a href="{{ url_for('view_product', product_id=product.id) }}"
+                                                class="btn-view-product">
+                                                <i class="fas fa-eye"></i> View Product
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                        {% else %}
+                        <!-- Fallback slides if no promotional products -->
+                        <div class="hero-image-slide active">
+                            <div class="hero-image-bg slide-1"></div>
+                            <div class="hero-image-overlay"></div>
+                            <div class="no-promotions-content">
+                                <h3>Premium Men's Fashion</h3>
+                                <p>Discover our exclusive collection</p>
+                            </div>
+                        </div>
+                        <div class="hero-image-slide">
+                            <div class="hero-image-bg slide-2"></div>
+                            <div class="hero-image-overlay"></div>
+                            <div class="no-promotions-content">
+                                <h3>Quality & Style</h3>
+                                <p>Crafted for the modern gentleman</p>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Carousel Indicators -->
+                    <div class="carousel-indicators">
+                        {% if promotional_products %}
+                        {% for product in promotional_products[:4] %}
+                        <span class="indicator {% if loop.first %}active{% endif %}"
+                            onclick="currentImageSlide({{ loop.index }})"></span>
+                        {% endfor %}
+                        {% else %}
+                        <span class="indicator active" onclick="currentImageSlide(1)"></span>
+                        <span class="indicator" onclick="currentImageSlide(2)"></span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Featured Categories Carousel -->
+    <section class="featured-categories">
+        <div class="products-header">
+            <h2>Premium Men's Categories</h2>
+        </div>
+        <div class="carousel-container">
+            <button class="carousel-btn prev-btn" onclick="moveCarousel(-1)" title="Previous slide"
+                aria-label="Previous slide">
+                <i class="fas fa-chevron-left"></i>
+            </button>
+            <div class="category-carousel">
+                <div class="carousel-track">
+                    <!-- Slide 1: Suits & Casual -->
+                    <div class="carousel-slide">
+                        <a href="/suits" class="category-card">
+                            <div class="category-icon-placeholder">
+                                <i class="fas fa-user-tie"></i>
+                                <span>Suits & Blazers</span>
+                            </div>
+                            <div class="category-overlay">
+                                <h3>Suits & Blazers</h3>
+                                <p>Executive & Formal Wear →</p>
+                            </div>
+                        </a>
+                        <a href="/casual" class="category-card">
+                            <div class="category-icon-placeholder">
+                                <i class="fas fa-tshirt"></i>
+                                <span>Casual Wear</span>
+                            </div>
+                            <div class="category-overlay">
+                                <h3>Casual Shirts & Pants</h3>
+                                <p>Everyday Comfort →</p>
+                            </div>
+                        </a>
+                    </div>
+                    <!-- Slide 2: Outerwear & Activewear -->
+                    <div class="carousel-slide">
+                        <a href="/outerwear" class="category-card">
+                            <div class="category-icon-placeholder">
+                                <i class="fas fa-vest"></i>
+                                <span>Outerwear</span>
+                            </div>
+                            <div class="category-overlay">
+                                <h3>Outerwear & Jackets</h3>
+                                <p>Stylish Protection →</p>
+                            </div>
+                        </a>
+                        <a href="/activewear" class="category-card">
+                            <div class="category-icon-placeholder">
+                                <i class="fas fa-running"></i>
+                                <span>Activewear</span>
+                            </div>
+                            <div class="category-overlay">
+                                <h3>Activewear & Fitness</h3>
+                                <p>Performance Gear →</p>
+                            </div>
+                        </a>
+                    </div>
+                    <!-- Slide 3: Shoes & Accessories -->
+                    <div class="carousel-slide">
+                        <a href="/shoes" class="category-card">
+                            <div class="category-icon-placeholder">
+                                <i class="fas fa-shoe-prints"></i>
+                                <span>Shoes & Accessories</span>
+                            </div>
+                            <div class="category-overlay">
+                                <h3>Shoes & Accessories</h3>
+                                <p>Premium Footwear →</p>
+                            </div>
+                        </a>
+                    </div>
+                    <!-- Slide 4: Grooming Products -->
+                    <div class="carousel-slide">
+                        <a href="/grooming" class="category-card">
+                            <div class="category-icon-placeholder">
+                                <i class="fas fa-cut"></i>
+                                <span>Grooming</span>
+                            </div>
+                            <div class="category-overlay">
+                                <h3>Grooming Products</h3>
+                                <p>Complete Care Collection →</p>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <button class="carousel-btn next-btn" onclick="moveCarousel(1)" title="Next slide" aria-label="Next slide">
+                <i class="fas fa-chevron-right"></i>
+            </button>
+        </div>
+        <div class="carousel-dots">
+            <span class="dot active" onclick="goToSlide(1)"></span>
+            <span class="dot" onclick="goToSlide(2)"></span>
+            <span class="dot" onclick="goToSlide(3)"></span>
+            <span class="dot" onclick="goToSlide(4)"></span>
+        </div>
+    </section>
+
+   <!-- Featured Products -->
+    <section id="featured-products" class="featured-products">
+        <div class="products-header">
+            <h2>Featured Products</h2>
+        </div>
+
+        <div class="product-grid">
+            {% if all_products %}
+            {% for product in all_products %}
+            {% set is_out_of_stock = (product.quantity|int) <= 0 %}
+            <div class="product-card {% if is_out_of_stock %}out-of-stock{% endif %}">
+                <!-- Calculate promotion details first - at product card level -->
+                {% set promo_data = namespace(has_promotion=false, promotion_type='', promotion_discount=0,
+                promotion_code='', final_price=product.price|float) %}
+
+                <!-- Check if this product has a promotion -->
+                {% if promotional_products %}
+                {% for promo_product in promotional_products %}
+                {% if promo_product.id == product.id %}
+                {% set promo_data.has_promotion = true %}
+                {% set promo_data.promotion_type = promo_product.promotion_type %}
+                {% set promo_data.promotion_discount = promo_product.promotion_discount|float %}
+                {% set promo_data.promotion_code = promo_product.promotion_code %}
+
+                <!-- Calculate final price based on promotion type -->
+                {% if promo_data.promotion_type == 'percentage' and promo_data.promotion_discount > 0 %}
+                {% set original_price = product.price|float %}
+                {% set sale_price = original_price - (original_price * (promo_data.promotion_discount / 100)) %}
+                {% set promo_data.final_price = sale_price if sale_price > 0 else 0.01 %}
+                {% elif promo_data.promotion_type == 'fixed' and promo_data.promotion_discount > 0 %}
+                {% set original_price = product.price|float %}
+                {% set sale_price = original_price - promo_data.promotion_discount %}
+                {% set promo_data.final_price = sale_price if sale_price > 0 else 0.01 %}
+                {% endif %}
+                {% endif %}
+                {% endfor %}
+                {% endif %}
+
+                <div class="product-image-container">
+                    {% set images = product.image.split(',') if product.image else [] %}
+                    {% if images|length > 1 %}
+                    <!-- Multiple images - show carousel -->
+                    <div class="product-image-slider" data-product-id="{{ product.id }}"
+                        data-image-count="{{ images|length }}">
+                        {% for image in images %}
+                        <img src="{{ url_for('static', filename='images/uploads/' + image.strip()) }}"
+                            alt="{{ product.name }}" class="product-image {% if loop.first %}active{% endif %}"
+                            data-image-index="{{ loop.index0 }}" loading="lazy">
+                        {% endfor %}
+                        <div class="image-indicators">
+                            {% for image in images %}
+                            <span class="indicator {% if loop.first %}active{% endif %}"
+                                onclick="showImage(this, {{ loop.index0 }})" data-image-index="{{ loop.index0 }}"
+                                title="Image {{ loop.index }}"></span>
+                            {% endfor %}
+                        </div>
+                        <button class="nav-btn prev-btn" onclick="previousImage(this)" title="Previous Image">
+                            <i class="fas fa-chevron-left"></i>
+                        </button>
+                        <button class="nav-btn next-btn" onclick="nextImage(this)" title="Next Image">
+                            <i class="fas fa-chevron-right"></i>
+                        </button>
+                        <div class="image-counter">
+                            <span class="current-image">1</span> / <span class="total-images">{{ images|length }}</span>
+                        </div>
+                    </div>
+                    {% else %}
+                    <!-- Single image -->
+                    {% if images and images[0].strip() %}
+                    <img src="{{ url_for('static', filename='images/uploads/' + images[0].strip()) }}"
+                        alt="{{ product.name }}" class="product-image">
+                    {% else %}
+                    <div class="product-image-placeholder">
+                        <i class="fas fa-image"></i>
+                        <span>No Image Available</span>
+                    </div>
+                    {% endif %}
+                    {% endif %}
+
+                    <!-- Out of Stock Overlay Badge -->
+                    {% if is_out_of_stock %}
+                    <div class="out-of-stock-overlay">
+                        <div class="out-of-stock-badge">
+                            <i class="fas fa-times-circle"></i>
+                            <span>OUT OF STOCK</span>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- Promotion Badge - Show if product has promotion -->
+                    {% if promotional_products and not is_out_of_stock %}
+                    {% for promo_product in promotional_products %}
+                    {% if promo_product.id == product.id %}
+                    <div class="promotion-badge-grid">
+                        {% if promo_product.promotion_type == 'percentage' %}
+                        {{ (promo_product.promotion_discount|float)|int }}% OFF
+                        {% elif promo_product.promotion_type == 'fixed' %}
+                        ₱{{ (promo_product.promotion_discount|float)|int }} OFF
+                        {% elif promo_product.promotion_type == 'buy_one_get_one' %}
+                        BUY ONE GET ONE
+                        {% elif promo_product.promotion_type == 'free_shipping' %}
+                        FREE SHIPPING
+                        {% else %}
+                        SPECIAL
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                    {% endfor %}
+                    {% endif %}
+
+                    <div class="product-overlay-buttons">
+                        <a href="{{ url_for('view_product', product_id=product.id) }}" class="view-product-btn">
+                            <i class="fas fa-eye"></i>
+                        </a>
+                        {% if not is_out_of_stock %}
+                        <button class="wishlist-btn"
+                            onclick="showLoginFirstModal('{{ product.id }}', '{{ product.name }}', '{{ promo_data.final_price }}', this)">
+                            <i class="fas fa-heart"></i>
+                        </button>
+                        <button class="cart-btn"
+                            onclick="showLoginFirstModal('{{ product.id }}', '{{ product.name }}', '{{ promo_data.final_price }}', '{{ product.image }}', '{{ product.variations }}', '{{ product.sizes or '' }}')">
+                            <i class="fas fa-shopping-cart"></i>
+                        </button>
+                        {% else %}
+                        <button class="wishlist-btn" disabled title="Out of stock">
+                            <i class="fas fa-heart"></i>
+                        </button>
+                        <button class="cart-btn" disabled title="Out of stock">
+                            <i class="fas fa-shopping-cart"></i>
+                        </button>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="product-info">
+                    <h3 class="product-name">{{ product.name }}</h3>
+
+                    <!-- Enhanced Price Display with Promotion Support (matching product grid format) -->
+                    <div class="product-price-section">
+                        {% if promo_data.has_promotion %}
+                        {% set original_price = product.price|float if product.price else 0.0 %}
+                        {% set discount_value = promo_data.promotion_discount|float if promo_data.promotion_discount
+                        else 0.0 %}
+
+                        {% if promo_data.promotion_type == 'percentage' and discount_value > 0 %}
+                        <!-- Percentage Discount Display (matching product grid) -->
+                        <div class="price-display">
+                            <span class="original-price">₱{{ "%.2f"|format(original_price) }}</span>
+                            {% set sale_price = original_price * (1 - discount_value/100) %}
+                            {% set sale_price = sale_price if sale_price > 0 else 0.0 %}
+                            <span class="sale-price">₱{{ "%.2f"|format(sale_price) }}</span>
+                        </div>
+
+                        {% elif promo_data.promotion_type == 'fixed' and discount_value > 0 %}
+                        <!-- Fixed Amount Discount Display (matching product grid) -->
+                        <div class="price-display">
+                            <span class="original-price">₱{{ "%.2f"|format(original_price) }}</span>
+                            {% set sale_price = original_price - discount_value %}
+                            {% set sale_price = sale_price if sale_price > 0 else 0.0 %}
+                            <span class="sale-price">₱{{ "%.2f"|format(sale_price) }}</span>
+                        </div>
+
+                        {% elif promo_data.promotion_type == 'buy_one_get_one' %}
+                        <!-- BOGO - Show regular price (matching product grid) -->
+                        <p class="product-price bogo-price">₱{{ "%.2f"|format(original_price) }}</p>
+
+                        {% elif promo_data.promotion_type == 'free_shipping' %}
+                        <!-- Free Shipping - Show regular price (matching product grid) -->
+                        <p class="product-price free-shipping-price">₱{{ "%.2f"|format(original_price) }}</p>
+
+                        {% else %}
+                        <!-- Fallback for other promotion types (matching product grid) -->
+                        <p class="product-price">₱{{ "%.2f"|format(original_price) }}</p>
+                        {% endif %}
+                        {% else %}
+                        <!-- No promotion - show regular price -->
+                        <p class="product-price">₱{{ "%.2f"|format(product.price|float) }}</p>
+                        {% endif %}
+                    </div>
+
+                    <div class="product-stats">
+                        <div class="product-rating">
+                            <div class="stars">
+                                {% set rating = product.rating or 0 %}
+                                {% for i in range(1, 6) %}
+                                {% if i <= rating %} <i class="fas fa-star"></i>
+                                    {% elif i - 0.5 <= rating %} <i class="fas fa-star-half-alt"></i>
+                                        {% else %}
+                                        <i class="far fa-star"></i>
+                                        {% endif %}
+                                        {% endfor %}
+                            </div>
+                            <span class="rating-text">({{ "%.1f"|format(rating) }})</span>
+                        </div>
+                        <p class="product-sold">
+                            <i class="fas fa-shopping-bag"></i>
+                            {{ product.sold or 0 }} sold
+                        </p>
+                    </div>
+                    {% if not is_out_of_stock %}
+                    <button class="buy-now-btn"
+                        onclick="showLoginFirstModal('{{ product.id }}', '{{ product.name }}', '{{ promo_data.final_price }}', '{{ product.image }}', '{{ product.variations }}', '{{ product.sizes or '' }}')">
+                        <i class="fas fa-bolt"></i>
+                        Buy Now
+                    </button>
+                    {% else %}
+                    <button class="buy-now-btn" disabled style="background: #ccc; cursor: not-allowed;">
+                        <i class="fas fa-times-circle"></i>
+                        Out of Stock
+                    </button>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+            {% else %}
+            {% include 'no_products_available.html' %}
+            {% endif %}
+        </div>
+
+        <!-- Pagination -->
+        {% if all_products and total_pages > 1 %}
+        <div class="pagination-container">
+            <div class="pagination">
+                <!-- Previous Button -->
+                {% if current_page > 1 %}
+                <a href="?page={{ current_page - 1 }}" class="pagination-btn prev-btn">
+                    <i class="fas fa-chevron-left"></i>
+                    Previous
+                </a>
+                {% endif %}
+
+                <!-- Page Numbers -->
+                <div class="page-numbers">
+                    {% for page_num in range(1, total_pages + 1) %}
+                    {% if page_num == current_page %}
+                    <span class="page-number active">{{ page_num }}</span>
+                    {% elif page_num == 1 or page_num == total_pages or (page_num >= current_page - 2 and page_num <=
+                        current_page + 2) %} <a href="?page={{ page_num }}" class="page-number">{{ page_num }}</a>
+                        {% elif page_num == current_page - 3 or page_num == current_page + 3 %}
+                        <span class="page-ellipsis">...</span>
+                        {% endif %}
+                        {% endfor %}
+                </div>
+
+                <!-- Next Button -->
+                {% if current_page < total_pages %} <a href="?page={{ current_page + 1 }}"
+                    class="pagination-btn next-btn">
+                    Next
+                    <i class="fas fa-chevron-right"></i>
+                    </a>
+                    {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </section>
+
+    <!-- Seller Registration Section -->
+    <section class="seller-registration-section">
+        <div class="seller-background-effects">
+            <div class="seller-shape shape-1"></div>
+            <div class="seller-shape shape-2"></div>
+            <div class="seller-shape shape-3"></div>
+        </div>
+        <div class="seller-content">
+            <div class="seller-badge">
+                <i class="fas fa-store"></i>
+                <span>Become a Seller</span>
+            </div>
+            <h2>Start Your Premium Fashion Business</h2>
+            <p>Join our exclusive network of premium fashion sellers. Access our curated marketplace, reach discerning
+                customers, and grow your business with our professional support.</p>
+
+            <div class="seller-benefits">
+                <div class="benefit-item">
+                    <div class="benefit-icon">
+                        <i class="fas fa-chart-line"></i>
+                    </div>
+                    <span>Growth Analytics</span>
+                </div>
+                <div class="benefit-item">
+                    <div class="benefit-icon">
+                        <i class="fas fa-users"></i>
+                    </div>
+                    <span>Premium Customers</span>
+                </div>
+                <div class="benefit-item">
+                    <div class="benefit-icon">
+                        <i class="fas fa-handshake"></i>
+                    </div>
+                    <span>Business Support</span>
+                </div>
+            </div>
+
+            <div class="seller-cta">
+                <a href="/seller_register" class="seller-register-btn">
+                    <span class="btn-text">Start Selling Today</span>
+                    <span class="btn-icon">
+                        <i class="fas fa-arrow-right"></i>
+                    </span>
+                    <div class="btn-ripple"></div>
+                </a>
+                <div class="seller-info">
+                    <i class="fas fa-info-circle"></i>
+                    <span>Quick approval process • Professional guidance • Marketing support</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+
+    {% include 'footer.html' %}
+    {% include 'login_first_modal.html' %}
+
+    <!-- Login First Modal JavaScript -->
+    <script src="{{ url_for('static', filename='js/login_first_modal.js') }}"></script>
+
+    <script>
+        // Check if user is logged in (for non-logged-in users)
+        {% if session.get('user_id') %}
+        const isUserLoggedIn = true;
+        {% else %}
+        const isUserLoggedIn = false;
+        {% endif %}
+        
+        // Wait for DOM to be fully loaded
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('=== INDEX.HTML DOM LOADED ===');
+            console.log('isUserLoggedIn:', isUserLoggedIn);
+            console.log('Session user_id:', '{{ session.get("user_id", "None") }}');
+        });
+
+        function performSearch() {
+            const query = document.getElementById('search-input').value;
+            if (query) {
+                window.location.href = `/search?query=${encodeURIComponent(query)}`;
+            }
+        }
+
+        function selectSuggestion(text) {
+            const searchInput = document.getElementById('search-input');
+            if (searchInput) {
+                searchInput.value = text;
+                performSearch();
+            }
+        }
+
+        // Carousel functionality
+        let currentSlide = 0;
+        const totalSlides = 4;
+        const slideWidth = 25;
+
+        function moveCarousel(direction) {
+            currentSlide += direction;
+            if (currentSlide >= totalSlides) currentSlide = 0;
+            else if (currentSlide < 0) currentSlide = totalSlides - 1;
+
+            const track = document.querySelector('.carousel-track');
+            if (track) {
+                track.style.transform = `translateX(-${currentSlide * slideWidth}%)`;
+                updateDots();
+            }
+        }
+
+        function updateDots() {
+            const dots = document.querySelectorAll('.dot');
+            dots.forEach((dot, index) => {
+                dot.classList.toggle('active', index === currentSlide);
+            });
+        }
+
+        function goToSlide(n) {
+            const slideIndex = n - 1;
+            currentSlide = slideIndex;
+            const track = document.querySelector('.carousel-track');
+            if (track) {
+                track.style.transform = `translateX(-${slideIndex * slideWidth}%)`;
+                updateDots();
+            }
+        }
+
+        // Hero Image Carousel functionality
+        let currentImageSlideIndex = 0;
+
+        function currentImageSlide(n) {
+            showImageSlide(currentImageSlideIndex = n - 1);
+        }
+
+        function showImageSlide(n) {
+            const slides = document.querySelectorAll('.hero-image-slide');
+            const indicators = document.querySelectorAll('.carousel-indicators .indicator');
+
+            if (n >= slides.length) { currentImageSlideIndex = 0; }
+            if (n < 0) { currentImageSlideIndex = slides.length - 1; }
+
+            slides.forEach(slide => slide.classList.remove('active'));
+            indicators.forEach(indicator => indicator.classList.remove('active'));
+
+            if (slides[currentImageSlideIndex]) {
+                slides[currentImageSlideIndex].classList.add('active');
+            }
+            if (indicators[currentImageSlideIndex]) {
+                indicators[currentImageSlideIndex].classList.add('active');
+            }
+        }
+
+        // Initialize page functionality
+        document.addEventListener('DOMContentLoaded', function () {
+            // Enhanced particle system
+            createParticles();
+
+            // Mobile menu
+            const mobileMenuToggle = document.getElementById('mobile-menu-toggle');
+            const mobileNav = document.getElementById('mobile-nav');
+
+            if (mobileMenuToggle && mobileNav) {
+                mobileMenuToggle.addEventListener('click', function () {
+                    mobileMenuToggle.classList.toggle('active');
+                    mobileNav.classList.toggle('active');
+                    document.body.style.overflow = mobileNav.classList.contains('active') ? 'hidden' : '';
+                });
+
+                document.addEventListener('click', function (e) {
+                    if (!mobileMenuToggle.contains(e.target) && !mobileNav.contains(e.target)) {
+                        mobileMenuToggle.classList.remove('active');
+                        mobileNav.classList.remove('active');
+                        document.body.style.overflow = '';
+                    }
+                });
+            }
+
+            // Search suggestions
+            const searchInput = document.getElementById('search-input');
+            const searchSuggestions = document.getElementById('search-suggestions');
+
+            if (searchInput && searchSuggestions) {
+                const suggestions = [
+                    { icon: 'fas fa-tshirt', text: 'Premium Suits' },
+                    { icon: 'fas fa-user-tie', text: 'Business Attire' },
+                    { icon: 'fas fa-shoe-prints', text: 'Dress Shoes' },
+                    { icon: 'fas fa-vest', text: 'Blazers & Jackets' },
+                    { icon: 'fas fa-socks', text: 'Accessories' },
+                    { icon: 'fas fa-gem', text: 'Luxury Items' }
+                ];
+
+                searchInput.addEventListener('input', function () {
+                    const query = this.value.toLowerCase();
+                    if (query.length > 0) {
+                        const filteredSuggestions = suggestions.filter(item =>
+                            item.text.toLowerCase().includes(query)
+                        );
+
+                        if (filteredSuggestions.length > 0) {
+                            searchSuggestions.innerHTML = filteredSuggestions.map(item => `
+                                <div class="suggestion-item" onclick="selectSuggestion('${item.text}')">
+                                    <i class="${item.icon} suggestion-icon"></i>
+                                    <span class="suggestion-text">${item.text}</span>
+                                </div>
+                            `).join('');
+                            searchSuggestions.classList.add('show');
+                        } else {
+                            searchSuggestions.classList.remove('show');
+                        }
+                    } else {
+                        searchSuggestions.classList.remove('show');
+                    }
+                });
+
+                document.addEventListener('click', function (e) {
+                    if (!searchInput.contains(e.target) && !searchSuggestions.contains(e.target)) {
+                        searchSuggestions.classList.remove('show');
+                    }
+                });
+            }
+
+            // Enhanced parallax effect and header scroll
+            window.addEventListener('scroll', function () {
+                const scrolled = window.pageYOffset;
+                const heroSection = document.querySelector('.hero-section');
+                const floatingShapes = document.querySelectorAll('.floating-shape');
+                const header = document.querySelector('header');
+
+                // Header scroll effect
+                if (header) {
+                    if (scrolled > 50) {
+                        header.classList.add('scrolled');
+                    } else {
+                        header.classList.remove('scrolled');
+                    }
+                }
+
+                if (heroSection) {
+                    const rate = scrolled * -0.3;
+                    heroSection.style.transform = `translateY(${rate}px)`;
+                }
+
+                // Parallax for floating shapes
+                floatingShapes.forEach((shape, index) => {
+                    const speed = 0.1 + (index * 0.05);
+                    const yPos = scrolled * speed;
+                    shape.style.transform = `translateY(${yPos}px)`;
+                });
+            });
+
+            // Enhanced button interactions with ripple effect
+            const heroButtons = document.querySelectorAll('.hero-btn');
+            heroButtons.forEach(button => {
+                button.addEventListener('click', function (e) {
+                    createRipple(e, this);
+                });
+
+                button.addEventListener('mouseenter', function () {
+                    this.style.transform = 'translateY(-3px) scale(1.05)';
+                });
+
+                button.addEventListener('mouseleave', function () {
+                    this.style.transform = 'translateY(0) scale(1)';
+                });
+            });
+
+            // Enhanced typing effect with cursor
+            const titleLines = document.querySelectorAll('.title-line');
+            titleLines.forEach((line, index) => {
+                if (index === 1) { // This is the highlight line
+                    const text = line.textContent;
+                    line.innerHTML = '';
+                    line.style.opacity = '0';
+
+                    setTimeout(() => {
+                        line.style.opacity = '1';
+                        startDynamicTyping(line);
+                    }, index * 1000);
+                } else {
+                    // For "Craft Your" - just show normally without typing animation
+                    line.style.opacity = '0';
+                    setTimeout(() => {
+                        line.style.opacity = '1';
+                    }, index * 1000);
+                }
+            });
+
+            // Enhanced feature tooltips
+            const featureItems = document.querySelectorAll('.feature-item[data-tooltip]');
+            featureItems.forEach(item => {
+                item.addEventListener('mouseenter', function () {
+                    this.style.transform = 'translateY(-3px) scale(1.05)';
+                });
+
+                item.addEventListener('mouseleave', function () {
+                    this.style.transform = 'translateY(0) scale(1)';
+                });
+            });
+
+            // Auto-play carousels
+            setInterval(() => moveCarousel(1), 5000);
+
+            // Hero Image Carousel auto-play (Dynamic)
+            const heroSlides = document.querySelectorAll('.hero-image-slide');
+            const totalImageSlides = heroSlides.length;
+
+            if (totalImageSlides > 1) {
+                setInterval(() => {
+                    currentImageSlideIndex = (currentImageSlideIndex + 1) % totalImageSlides;
+                    showImageSlide(currentImageSlideIndex);
+                }, 5000); // Change image every 5 seconds
+            }
+
+            // Initialize product image sliders with auto-slide
+            setTimeout(() => {
+                const sliders = document.querySelectorAll('.product-image-slider');
+                console.log(`Found ${sliders.length} image sliders`);
+
+                sliders.forEach((slider, sliderIndex) => {
+                    const images = slider.querySelectorAll('.product-image');
+                    const indicators = slider.querySelectorAll('.indicator');
+
+                    console.log(`Slider ${sliderIndex + 1}: ${images.length} images, ${indicators.length} indicators`);
+
+                    // Ensure first image is active
+                    if (images.length > 0) {
+                        images[0].classList.add('active');
+                        if (indicators.length > 0) {
+                            indicators[0].classList.add('active');
+                        }
+                    }
+
+                    // Auto-slide only if multiple images
+                    if (images.length > 1) {
+                        console.log(`Starting auto-slide for slider ${sliderIndex + 1}`);
+
+                        let autoSlideInterval = setInterval(() => {
+                            const productCard = slider.closest('.product-card');
+                            const isHovered = productCard && productCard.matches(':hover');
+
+                            if (!isHovered) {
+                                const nextBtn = slider.querySelector('.next-btn');
+                                if (nextBtn) {
+                                    console.log(`Auto-sliding slider ${sliderIndex + 1}`);
+                                    nextImage(nextBtn);
+                                }
+                            }
+                        }, 4000); // 4 seconds like products page
+
+                        // Pause auto-slide on hover
+                        const productCard = slider.closest('.product-card');
+                        if (productCard) {
+                            productCard.addEventListener('mouseenter', () => {
+                                console.log(`Pausing auto-slide for slider ${sliderIndex + 1}`);
+                                clearInterval(autoSlideInterval);
+                            });
+
+                            productCard.addEventListener('mouseleave', () => {
+                                console.log(`Resuming auto-slide for slider ${sliderIndex + 1}`);
+                                autoSlideInterval = setInterval(() => {
+                                    const nextBtn = slider.querySelector('.next-btn');
+                                    if (nextBtn) {
+                                        nextImage(nextBtn);
+                                    }
+                                }, 4000);
+                            });
+                        }
+                    }
+                });
+            }, 500); // Small delay to ensure DOM is fully loaded
+        });
+
+        // Dynamic typing effect for highlight text
+        function startDynamicTyping(element) {
+            const highlightTexts = [
+                "Signature Style",
+                "Executive Look",
+                "Premium Fashion",
+                "Timeless Elegance",
+                "Modern Sophistication",
+                "Classic Appeal"
+            ];
+
+            let currentTextIndex = 0;
+            let isTyping = true;
+            let currentCharIndex = 0;
+            let currentText = highlightTexts[currentTextIndex];
+
+            const cursor = document.createElement('span');
+            cursor.textContent = '|';
+            cursor.style.animation = 'blink 1s infinite';
+            cursor.style.color = 'var(--gold-accent)';
+            element.appendChild(cursor);
+
+            function typeNextChar() {
+                if (isTyping) {
+                    // Typing phase
+                    if (currentCharIndex < currentText.length) {
+                        element.insertBefore(document.createTextNode(currentText.charAt(currentCharIndex)), cursor);
+                        currentCharIndex++;
+                        setTimeout(typeNextChar, 100);
+                    } else {
+                        // Finished typing, wait then start erasing
+                        setTimeout(() => {
+                            isTyping = false;
+                            typeNextChar();
+                        }, 2000);
+                    }
+                } else {
+                    // Erasing phase
+                    if (currentCharIndex > 0) {
+                        const textNodes = element.childNodes;
+                        const lastTextNode = textNodes[textNodes.length - 2]; // -2 because cursor is last
+                        if (lastTextNode && lastTextNode.nodeType === Node.TEXT_NODE) {
+                            element.removeChild(lastTextNode);
+                        }
+                        currentCharIndex--;
+                        setTimeout(typeNextChar, 50);
+                    } else {
+                        // Finished erasing, move to next text
+                        currentTextIndex = (currentTextIndex + 1) % highlightTexts.length;
+                        currentText = highlightTexts[currentTextIndex];
+                        isTyping = true;
+                        setTimeout(typeNextChar, 500);
+                    }
+                }
+            }
+
+            // Start the dynamic typing
+            setTimeout(typeNextChar, 500);
+        }
+
+        // Pagination functionality
+        function handlePaginationClick(event) {
+            const target = event.target.closest('.pagination-number, .pagination-btn');
+            if (!target) return;
+
+            event.preventDefault();
+
+            // Add loading state
+            const productGrid = document.querySelector('.product-grid');
+            if (productGrid) {
+                productGrid.classList.add('loading');
+            }
+
+            // Navigate to the new page
+            setTimeout(() => {
+                window.location.href = target.href;
+            }, 200);
+        }
+
+        // Add click handlers to pagination elements
+        const paginationContainer = document.querySelector('.pagination-container');
+        if (paginationContainer) {
+            paginationContainer.addEventListener('click', handlePaginationClick);
+        }
+
+        // Particle system
+        function createParticles() {
+            const particlesContainer = document.querySelector('.particles-container');
+            if (!particlesContainer) return;
+
+            for (let i = 0; i < 15; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.animationDelay = Math.random() * 8 + 's';
+                particle.style.animationDuration = (Math.random() * 3 + 5) + 's';
+                particlesContainer.appendChild(particle);
+            }
+        }
+
+        // Ripple effect for buttons
+        function createRipple(event, element) {
+            const ripple = element.querySelector('.btn-ripple');
+            if (ripple) {
+                ripple.style.width = '0px';
+                ripple.style.height = '0px';
+
+                setTimeout(() => {
+                    ripple.style.width = '300px';
+                    ripple.style.height = '300px';
+                }, 10);
+            }
+        }
+
+        // Smooth scroll to products section when page loads with pagination
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.has('page')) {
+            setTimeout(() => {
+                const productsSection = document.querySelector('.featured-products');
+                if (productsSection) {
+                    productsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            }, 100);
+        }
+
+        // Product image slider functionality (matching products page)
+        function showImage(indicatorElement, imageIndex) {
+            const container = indicatorElement.closest('.product-image-container');
+            const slider = container.querySelector('.product-image-slider');
+            const images = container.querySelectorAll('.product-image');
+            const indicators = container.querySelectorAll('.indicator');
+            const counter = container.querySelector('.image-counter');
+
+            // Validate imageIndex
+            if (imageIndex < 0 || imageIndex >= images.length) {
+                console.warn('Invalid image index:', imageIndex);
+                return;
+            }
+
+            // Hide all images and remove active class
+            images.forEach(img => img.classList.remove('active'));
+            indicators.forEach(ind => ind.classList.remove('active'));
+
+            // Show selected image and activate indicator
+            if (images[imageIndex]) {
+                images[imageIndex].classList.add('active');
+            }
+            if (indicatorElement) {
+                indicatorElement.classList.add('active');
+            }
+
+            // Update counter
+            if (counter) {
+                const currentSpan = counter.querySelector('.current-image');
+                if (currentSpan) {
+                    currentSpan.textContent = imageIndex + 1;
+                }
+            }
+        }
+
+        function nextImage(buttonElement) {
+            const container = buttonElement.closest('.product-image-container');
+            const images = container.querySelectorAll('.product-image');
+            const indicators = container.querySelectorAll('.indicator');
+
+            if (images.length === 0) return;
+
+            const currentIndex = Array.from(images).findIndex(img => img.classList.contains('active'));
+            const nextIndex = (currentIndex + 1) % images.length;
+
+            if (indicators[nextIndex]) {
+                showImage(indicators[nextIndex], nextIndex);
+            }
+        }
+
+        function previousImage(buttonElement) {
+            const container = buttonElement.closest('.product-image-container');
+            const images = container.querySelectorAll('.product-image');
+            const indicators = container.querySelectorAll('.indicator');
+
+            if (images.length === 0) return;
+
+            const currentIndex = Array.from(images).findIndex(img => img.classList.contains('active'));
+            const prevIndex = currentIndex === 0 ? images.length - 1 : currentIndex - 1;
+
+            if (indicators[prevIndex]) {
+                showImage(indicators[prevIndex], prevIndex);
+            }
+        }
+
+        // Wishlist functionality
+        function addToWishlist(productId, productName, productPrice, buttonElement) {
+            console.log('=== addToWishlist CALLED ===');
+            console.log('isUserLoggedIn:', isUserLoggedIn);
+            
+            // Check if user is logged in
+            if (!isUserLoggedIn) {
+                console.log('User not logged in - showing modal');
+                showLoginFirstModal();
+                return;
+            }
+            
+            console.log('User is logged in - proceeding with wishlist');
+
+            // Get the button element if not passed
+            if (!buttonElement) {
+                buttonElement = event.target.closest('.wishlist-btn');
+            }
+
+            // Send request to add item to wishlist
+            fetch('/add-to-wishlist', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    product_id: productId,
+                    product_name: productName,
+                    product_price: productPrice
+                })
+            })
+                .then(response => {
+                    console.log('Response status:', response.status);
+                    if (!response.ok) {
+                        if (response.status === 401) {
+                            alert('Please login first');
+                            window.location.href = '/login';
+                            return Promise.reject('Unauthorized');
+                        }
+                        return response.text().then(text => {
+                            console.log('Error response:', text);
+                            throw new Error(`Server error: ${response.status}`);
+                        });
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    console.log('Response data:', data);
+                    if (data.error) {
+                        alert(data.error);
+                        return;
+                    }
+                    if (data.success) {
+                        // Toggle button state
+                        if (buttonElement) {
+                            buttonElement.classList.toggle('active');
+                        }
+                        alert(data.message || 'Item added to wishlist successfully!');
+                    } else {
+                        alert('Unexpected response from server');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error details:', error);
+                    alert('Failed to add item to wishlist. Please try again.');
+                });
+        }
+
+        // Add to Cart functionality with login check
+        function handleAddToCart(productId, productName, productPrice, productImage, variations, sizes) {
+            try {
+                console.log('=== handleAddToCart START ===');
+                console.log('isUserLoggedIn:', isUserLoggedIn);
+                console.log('typeof isUserLoggedIn:', typeof isUserLoggedIn);
+                
+                // Check if user is logged in
+                if (!isUserLoggedIn || isUserLoggedIn === false || isUserLoggedIn === 'false') {
+                    console.log('User NOT logged in, showing modal');
+                    showLoginFirstModal();
+                    return false;
+                }
+
+                // If logged in, check if modal function exists
+                console.log('User IS logged in, checking for modal function');
+                if (typeof openColorSizeModal === 'function') {
+                    openColorSizeModal(productId, productName, productPrice, productImage, variations, sizes);
+                } else {
+                    // Fallback: redirect to product page
+                    console.log('Modal function not found, redirecting to product page');
+                    window.location.href = `/view_product/${productId}`;
+                }
+            } catch (error) {
+                console.error('Error in handleAddToCart:', error);
+                showLoginFirstModal();
+            }
+            return false;
+        }
+
+        // Buy Now functionality with login check
+        function handleBuyNow(productId, productName, productPrice, productImage, variations, sizes) {
+            try {
+                console.log('=== handleBuyNow START ===');
+                console.log('isUserLoggedIn:', isUserLoggedIn);
+                console.log('typeof isUserLoggedIn:', typeof isUserLoggedIn);
+                
+                // Check if user is logged in
+                if (!isUserLoggedIn || isUserLoggedIn === false || isUserLoggedIn === 'false') {
+                    console.log('User NOT logged in, showing modal');
+                    showLoginFirstModal();
+                    return false;
+                }
+
+                // If logged in, check if modal function exists
+                console.log('User IS logged in, checking for modal function');
+                if (typeof openBuyNowModal === 'function') {
+                    openBuyNowModal(productId, productName, productPrice, productImage, variations, sizes);
+                } else {
+                    // Fallback: redirect to product page
+                    console.log('Modal function not found, redirecting to product page');
+                    window.location.href = `/view_product/${productId}`;
+                }
+            } catch (error) {
+                console.error('Error in handleBuyNow:', error);
+                showLoginFirstModal();
+            }
+            return false;
+        }
+
+    </script>
+    </div>
+</body>
+
+</html>

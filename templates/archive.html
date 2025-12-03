@@ -1,0 +1,618 @@
+{% extends "admin_header.html" %}
+
+{% block content %}
+<div class="admin-dashboard-content">
+    <!-- Dashboard Header -->
+    <div class="dashboard-header">
+        <div class="dashboard-avatar">
+            <i class="bi bi-archive"></i>
+        </div>
+        <h1>Archived Accounts</h1>
+        <p>Manage and restore archived user accounts</p>
+    </div>
+
+    <div class="dashboard-container">
+
+        <div class="content-card">
+            <!-- Filter Section -->
+            <div class="filter-section">
+                <form action="/archive_accounts" method="get" class="filter-form" id="archiveFilterForm">
+                    <div class="filter-row">
+                        <!-- Left Side: Search -->
+                        <div class="filter-left">
+                            <div class="filter-group search-group">
+                                <label class="filter-label">
+                                    <i class="fas fa-search"></i> Search
+                                </label>
+                                <input type="text" name="search_email" id="searchEmailInput" 
+                                       placeholder="Search by email, name, or phone..." 
+                                       value="{{ request.args.get('search_email', '') }}" 
+                                       class="search-input">
+                            </div>
+                        </div>
+                        
+                        <!-- Right Side: Filters and Actions -->
+                        <div class="filter-right">
+                            <div class="filter-group">
+                                <label class="filter-label">
+                                    <i class="fas fa-user-tag"></i> User Type
+                                </label>
+                                <select name="sort" id="sortFilter" class="filter-select">
+                                    <option value="all" {% if not request.args.get('sort') or request.args.get('sort') == 'all' %}selected{% endif %}>All Users</option>
+                                    <option value="buyer" {% if request.args.get('sort') == 'buyer' %}selected{% endif %}>Buyers</option>
+                                    <option value="seller" {% if request.args.get('sort') == 'seller' %}selected{% endif %}>Sellers</option>
+                                    <option value="rider" {% if request.args.get('sort') == 'rider' %}selected{% endif %}>Riders</option>
+                                </select>
+                            </div>
+                            
+                            <div class="filter-group filter-actions">
+                                <label class="filter-label">&nbsp;</label>
+                                {% if request.args.get('search_email') or (request.args.get('sort') and request.args.get('sort') != 'all') %}
+                                <a href="/archive_accounts" class="btn-clear">
+                                    <i class="fas fa-times"></i> Clear
+                                </a>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+                {% if users %}
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>
+                                    <i class="fas fa-hashtag"></i> No.
+                                </th>
+                                <th>
+                                    <i class="fas fa-user"></i> Name
+                                </th>
+                                <th>
+                                    <i class="fas fa-envelope"></i> Email
+                                </th>
+                                <th>
+                                    <i class="fas fa-tag"></i> User Type
+                                </th>
+                                <th>
+                                    <i class="fas fa-circle"></i> Status
+                                </th>
+                                <th>
+                                    <i class="fas fa-cogs"></i> Actions
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for user in users %}
+                            <tr class="user-row" data-user-type="{{ user.user_type.lower() }}">
+                                <td class="sequence-number">
+                                    <span class="sequence-badge">{{ loop.index }}</span>
+                                </td>
+                                <td class="user-name">
+                                    <div class="user-avatar">
+                                        <i class="fas fa-{% if user.user_type|lower == 'seller' %}store{% elif user.user_type|lower == 'rider' %}shipping-fast{% else %}user{% endif %}"></i>
+                                    </div>
+                                    <div class="user-info">
+                                        <span class="name">{{ user.first_name }} {{ user.last_name }}</span>
+                                        <span class="phone">{{ user.phone_number or 'No phone' }}</span>
+                                    </div>
+                                </td>
+                                <td class="user-email">{{ user.email }}</td>
+                                <td class="user-type">
+                                    <span class="type-badge type-{{ user.user_type.lower() }}">
+                                        <i class="fas fa-{% if user.user_type|lower == 'seller' %}store{% elif user.user_type|lower == 'rider' %}shipping-fast{% else %}user-tag{% endif %}"></i>
+                                        {{ user.user_type }}
+                                    </span>
+                                </td>
+                                <td class="user-status">
+                                    <span class="status-badge status-archived">
+                                        <i class="fas fa-archive"></i>
+                                        Archived
+                                    </span>
+                                </td>
+                                <td class="user-actions">
+                                    <div class="action-buttons">
+                                        <button class="action-btn restore-btn" onclick="restoreUser('{{ user.id }}')" title="Restore User">
+                                            <i class="fas fa-undo"></i>
+                                        </button>
+                                        <button class="action-btn delete-btn" onclick="deleteUser('{{ user.id }}')" title="Delete Permanently">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <div class="empty-icon">
+                        <i class="fas fa-archive"></i>
+                    </div>
+                    <h3>No Archived Accounts</h3>
+                    <p>{% if request.args.get('search_email') %}No archived accounts match your search criteria.{% else %}No user accounts have been archived yet.{% endif %}</p>
+                    {% if request.args.get('search_email') %}
+                    <a href="/archive_accounts" class="btn btn-primary">
+                        <i class="fas fa-arrow-left"></i> Show All Archived Accounts
+                    </a>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+        function restoreUser(userId) {
+            if (confirm('Are you sure you want to restore this user?')) {
+                fetch(`/restore/${userId}`, {
+                    method: 'POST'
+                })
+                .then(response => {
+                    if (response.ok) {
+                        window.location.reload();
+                    } else {
+                        alert('Error restoring user. Please try again.');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Error restoring user. Please try again.');
+                });
+            }
+        }
+
+        function deleteUser(userId) {
+            if (confirm('Are you sure you want to permanently delete this user?')) {
+                fetch(`/delete/${userId}`, {
+                    method: 'POST'
+                })
+                .then(response => {
+                    if (response.ok) {
+                        window.location.reload();
+                    } else {
+                        alert('Error deleting user. Please try again.');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Error deleting user. Please try again.');
+                });
+            }
+        }
+
+        // Enhanced search functionality
+        function initializeSearch() {
+            const searchInput = document.getElementById('searchEmailInput');
+            const searchForm = document.getElementById('archiveFilterForm');
+            const sortFilter = document.getElementById('sortFilter');
+
+            if (!searchInput || !searchForm) return;
+
+            // Auto-submit on filter change
+            if (sortFilter) {
+                sortFilter.addEventListener('change', function() {
+                    searchForm.submit();
+                });
+            }
+
+            // Auto-submit on search input with debounce
+            let searchTimeout;
+            searchInput.addEventListener('input', function() {
+                clearTimeout(searchTimeout);
+                searchTimeout = setTimeout(() => {
+                    searchForm.submit();
+                }, 500);
+            });
+        }
+
+        // Initialize search functionality when page loads
+        document.addEventListener('DOMContentLoaded', initializeSearch);
+    </script>
+
+<style>
+/* Filter Section Styles - Matching Admin Users */
+.filter-section {
+    background: white;
+    border: 1px solid rgba(212, 175, 55, 0.2);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+    border-radius: 15px;
+    padding: 2rem;
+    margin-bottom: 2rem;
+}
+
+.filter-form {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+}
+
+.filter-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 2rem;
+    width: 100%;
+}
+
+.filter-left {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.filter-right {
+    display: flex;
+    gap: 1rem;
+    align-items: flex-end;
+    flex-shrink: 0;
+}
+
+.search-input {
+    padding: 0.75rem 1rem;
+    border: 2px solid #e9ecef;
+    border-radius: 12px;
+    font-size: 0.95rem;
+    width: 100%;
+    transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+    background: white;
+    font-family: 'Poppins', sans-serif;
+}
+
+.search-input:focus {
+    outline: none;
+    border-color: var(--gold-accent);
+    box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.1);
+    transform: translateY(-1px);
+}
+
+.filter-group {
+    display: flex;
+    flex-direction: column;
+}
+
+.filter-group.search-group {
+    width: 100%;
+}
+
+.filter-select {
+    min-width: 180px;
+    padding: 0.75rem 1rem;
+    border: 2px solid #e9ecef;
+    border-radius: 12px;
+    font-size: 0.95rem;
+    background: white;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+    font-family: 'Poppins', sans-serif;
+    width: 100%;
+}
+
+.filter-select:focus {
+    outline: none;
+    border-color: var(--gold-accent);
+    box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.1);
+    transform: translateY(-1px);
+}
+
+.filter-actions {
+    display: flex;
+    align-items: flex-end;
+}
+
+.btn-clear {
+    padding: 0.75rem 1.5rem;
+    background: linear-gradient(135deg, #6c757d, #5a6268);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    text-decoration: none;
+    font-size: 0.9rem;
+}
+
+.btn-clear:hover {
+    transform: translateY(-2px);
+    background: linear-gradient(135deg, #5a6268, #495057);
+    text-decoration: none;
+}
+
+.filter-label {
+    color: var(--primary-color);
+    font-weight: 500;
+    margin-bottom: 0.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.9rem;
+}
+
+.filter-label i {
+    color: var(--gold-accent);
+    font-size: 0.9rem;
+}
+
+/* Empty state styling */
+.empty-state {
+    text-align: center;
+    padding: 4rem 2rem;
+    color: var(--text-light);
+    background: rgba(255, 255, 255, 0.5);
+    border-radius: 16px;
+    margin: 2rem 0;
+}
+
+.empty-icon {
+    font-size: 4rem;
+    color: rgba(212, 175, 55, 0.3);
+    margin-bottom: 1.5rem;
+}
+
+.empty-state h3 {
+    font-size: 1.5rem;
+    color: var(--text-color);
+    margin-bottom: 0.75rem;
+    font-weight: 600;
+}
+
+.empty-state p {
+    font-size: 1rem;
+    color: var(--text-light);
+    max-width: 400px;
+    margin: 0 auto 1.5rem;
+    line-height: 1.5;
+}
+
+.empty-state .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1.5rem;
+    background: var(--premium-gradient);
+    color: white;
+    text-decoration: none;
+    border-radius: 10px;
+    font-weight: 500;
+    transition: all 0.3s ease;
+}
+
+.empty-state .btn:hover {
+    background: var(--gold-gradient);
+    color: var(--primary-color);
+    transform: translateY(-2px);
+    text-decoration: none;
+}
+
+/* Enhanced Table Styles */
+.table-container table {
+    width: 100%;
+    border-collapse: collapse;
+    background: white;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+}
+
+.table-container table th {
+    background: var(--premium-gradient);
+    color: white;
+    padding: 1rem;
+    text-align: left;
+    font-weight: 600;
+    font-size: 0.9rem;
+}
+
+.table-container table th i {
+    margin-right: 0.5rem;
+}
+
+.table-container table td {
+    padding: 1rem;
+    border-bottom: 1px solid rgba(212, 175, 55, 0.1);
+    vertical-align: middle;
+}
+
+.user-row:hover {
+    background: rgba(212, 175, 55, 0.05);
+}
+
+.user-name {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.user-avatar {
+    width: 40px;
+    height: 40px;
+    background: var(--gold-gradient);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--primary-color);
+    font-size: 1rem;
+}
+
+.user-info {
+    display: flex;
+    flex-direction: column;
+}
+
+.user-info .name {
+    font-weight: 600;
+    color: var(--primary-color);
+}
+
+.user-info .phone {
+    font-size: 0.85rem;
+    color: var(--text-light);
+}
+
+.type-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.25rem 0.75rem;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: 500;
+}
+
+.type-seller {
+    background: rgba(40, 167, 69, 0.1);
+    color: #155724;
+}
+
+.type-buyer {
+    background: rgba(23, 162, 184, 0.1);
+    color: #0c5460;
+}
+
+.type-rider {
+    background: rgba(255, 193, 7, 0.1);
+    color: #856404;
+}
+
+.status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.25rem 0.75rem;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: 500;
+}
+
+.status-archived {
+    background: rgba(108, 117, 125, 0.1);
+    color: #495057;
+}
+
+.action-buttons {
+    display: flex;
+    gap: 0.25rem;
+}
+
+.action-btn {
+    width: 35px;
+    height: 35px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s ease;
+    font-size: 0.9rem;
+}
+
+.restore-btn {
+    background: rgba(40, 167, 69, 0.1);
+    color: #155724;
+}
+
+.restore-btn:hover {
+    background: #28a745;
+    color: white;
+    transform: translateY(-2px);
+}
+
+.delete-btn {
+    background: rgba(220, 53, 69, 0.1);
+    color: #721c24;
+}
+
+.delete-btn:hover {
+    background: #dc3545;
+    color: white;
+    transform: translateY(-2px);
+}
+
+/* Sequence Number Badge */
+.sequence-number {
+    text-align: center;
+}
+
+.sequence-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    background: var(--gold-gradient);
+    color: var(--primary-color);
+    border-radius: 50%;
+    font-weight: 600;
+    font-size: 0.85rem;
+}
+
+/* Responsive Design */
+@media (max-width: 992px) {
+    .filter-row {
+        flex-direction: column;
+        gap: 1rem;
+    }
+
+    .filter-left,
+    .filter-right {
+        width: 100%;
+    }
+
+    .filter-right {
+        flex-wrap: wrap;
+    }
+
+    .filter-group {
+        flex: 1 1 auto;
+        min-width: 150px;
+    }
+}
+
+@media (max-width: 768px) {
+    .filter-section {
+        padding: 1.5rem;
+    }
+
+    .filter-right {
+        flex-direction: column;
+    }
+
+    .filter-group {
+        width: 100%;
+    }
+
+    .filter-select {
+        min-width: 100%;
+    }
+
+    .table-container table {
+        font-size: 0.85rem;
+    }
+
+    .table-container table th,
+    .table-container table td {
+        padding: 0.75rem 0.5rem;
+    }
+
+    .user-name {
+        flex-direction: column;
+        text-align: center;
+        gap: 0.5rem;
+    }
+
+    .action-buttons {
+        flex-direction: column;
+        gap: 0.25rem;
+    }
+}
+</style>
+
+{% endblock %}

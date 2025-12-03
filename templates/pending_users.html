@@ -1,0 +1,1580 @@
+{% extends "admin_header.html" %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/modal-improvements.css') }}">
+<style>
+    @keyframes slideInDown {
+        from {
+            transform: translateY(-100%);
+            opacity: 0;
+        }
+
+        to {
+            transform: translateY(0);
+            opacity: 1;
+        }
+    }
+
+    @keyframes slideOutUp {
+        from {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        to {
+            transform: translateY(-100%);
+            opacity: 0;
+        }
+    }
+
+    .dynamic-alert {
+        margin-bottom: 20px;
+        z-index: 1000;
+        position: relative;
+    }
+
+    .enhanced-alert {
+        border-radius: 12px;
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+        border: none;
+        overflow: hidden;
+        backdrop-filter: blur(10px);
+    }
+
+    .enhanced-alert .alert-content {
+        padding: 16px 20px;
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+    }
+
+    .enhanced-alert .alert-message {
+        flex: 1;
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+    }
+
+    .alert-icon-wrapper {
+        width: 36px;
+        height: 36px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        flex-shrink: 0;
+    }
+
+    .alert-success .alert-icon-wrapper {
+        color: #22c55e;
+        background: rgba(34, 197, 94, 0.2);
+    }
+
+    .alert-error .alert-icon-wrapper {
+        color: #ef4444;
+        background: rgba(239, 68, 68, 0.2);
+    }
+
+    .enhanced-alert .alert-icon {
+        font-size: 18px;
+        margin: 0;
+    }
+
+    .alert-text-content {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .enhanced-alert .alert-text {
+        font-weight: 600;
+        font-size: 15px;
+        line-height: 1.4;
+        margin: 0;
+    }
+
+    .alert-details {
+        margin-top: 4px;
+    }
+
+    /* Vehicle Information Styles */
+    .user-info-section {
+        margin-bottom: 20px;
+        padding: 15px;
+        background: #f8f9fa;
+        border-radius: 8px;
+        border-left: 4px solid #d4af37;
+    }
+
+    .user-info-section h3 {
+        margin: 0 0 15px 0;
+        color: #333;
+        font-size: 18px;
+    }
+
+    .user-details p {
+        margin: 8px 0;
+        color: #555;
+    }
+
+    .vehicle-info {
+        margin-top: 15px;
+        padding: 12px;
+        background: #fff;
+        border-radius: 6px;
+        border: 1px solid #e0e0e0;
+    }
+
+    .vehicle-info h4 {
+        margin: 0 0 10px 0;
+        color: #d4af37;
+        font-size: 16px;
+    }
+
+    .vehicle-info p {
+        margin: 5px 0;
+        font-size: 14px;
+    }
+
+    .alert-detail-text {
+        color: rgba(255, 255, 255, 0.8);
+        font-size: 13px;
+        line-height: 1.4;
+    }
+
+    .alert-timestamp {
+        margin-top: 6px;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 11px;
+        color: rgba(255, 255, 255, 0.6);
+    }
+
+    .alert-timestamp i {
+        font-size: 10px;
+    }
+
+    .enhanced-close-btn {
+        background: none;
+        border: none;
+        color: rgba(255, 255, 255, 0.7);
+        font-size: 18px;
+        cursor: pointer;
+        padding: 4px;
+        border-radius: 4px;
+        transition: all 0.2s ease;
+        width: 28px;
+        height: 28px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .enhanced-close-btn:hover {
+        background: rgba(255, 255, 255, 0.1);
+        color: rgba(255, 255, 255, 0.9);
+    }
+
+    .alert-progress-bar {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        height: 3px;
+        width: 100%;
+        transition: width 6s linear;
+        border-radius: 0 0 12px 12px;
+    }
+
+    .success-progress {
+        background: linear-gradient(90deg, #22c55e, #16a34a);
+    }
+
+    .error-progress {
+        background: linear-gradient(90deg, #ef4444, #dc2626);
+    }
+
+    .warning-progress {
+        background: linear-gradient(90deg, #f59e0b, #d97706);
+    }
+
+    .info-progress {
+        background: linear-gradient(90deg, #3b82f6, #2563eb);
+    }
+
+    .fa-spinner {
+        animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+        0% {
+            transform: rotate(0deg);
+        }
+
+        100% {
+            transform: rotate(360deg);
+        }
+    }
+
+    /* Toast notification styles */
+    .toast-container {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        z-index: 9999;
+        max-width: 400px;
+        pointer-events: none;
+    }
+
+    .toast-notification {
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(10px);
+        border-radius: 12px;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+        margin-bottom: 12px;
+        overflow: hidden;
+        pointer-events: auto;
+        transform: translateX(100%);
+        opacity: 0;
+        transition: all 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+    }
+
+    .toast-notification.show {
+        transform: translateX(0);
+        opacity: 1;
+    }
+
+    .toast-notification.hide {
+        transform: translateX(100%);
+        opacity: 0;
+    }
+
+    .toast-header {
+        padding: 16px 20px 12px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+    }
+
+    .toast-icon {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 16px;
+        flex-shrink: 0;
+    }
+
+    .toast-success .toast-icon {
+        background: rgba(34, 197, 94, 0.2);
+        color: #22c55e;
+    }
+
+    .toast-error .toast-icon {
+        background: rgba(239, 68, 68, 0.2);
+        color: #ef4444;
+    }
+
+    .toast-warning .toast-icon {
+        background: rgba(245, 158, 11, 0.2);
+        color: #f59e0b;
+    }
+
+    .toast-info .toast-icon {
+        background: rgba(59, 130, 246, 0.2);
+        color: #3b82f6;
+    }
+
+    .toast-content {
+        flex: 1;
+    }
+
+    .toast-title {
+        font-weight: 600;
+        font-size: 14px;
+        color: #1f2937;
+        margin: 0 0 4px 0;
+    }
+
+    .toast-message {
+        font-size: 13px;
+        color: #6b7280;
+        margin: 0;
+        line-height: 1.4;
+    }
+
+    .toast-close {
+        background: none;
+        border: none;
+        color: #9ca3af;
+        cursor: pointer;
+        padding: 4px;
+        border-radius: 4px;
+        transition: all 0.2s ease;
+        width: 24px;
+        height: 24px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .toast-close:hover {
+        background: rgba(0, 0, 0, 0.1);
+        color: #374151;
+    }
+
+    .toast-body {
+        padding: 0 20px 16px;
+    }
+
+    .toast-details {
+        font-size: 12px;
+        color: #9ca3af;
+        margin-top: 8px;
+        line-height: 1.4;
+    }
+
+    .toast-timestamp {
+        font-size: 11px;
+        color: #d1d5db;
+        margin-top: 6px;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+    }
+
+    .toast-progress {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        height: 3px;
+        width: 100%;
+        transition: width 5s linear;
+        border-radius: 0 0 12px 12px;
+    }
+
+    .toast-success .toast-progress {
+        background: linear-gradient(90deg, #22c55e, #16a34a);
+    }
+
+    .toast-error .toast-progress {
+        background: linear-gradient(90deg, #ef4444, #dc2626);
+    }
+
+    .toast-warning .toast-progress {
+        background: linear-gradient(90deg, #f59e0b, #d97706);
+    }
+
+    .toast-info .toast-progress {
+        background: linear-gradient(90deg, #3b82f6, #2563eb);
+    }
+
+    /* User info styling to match pending sellers */
+    .user-info {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .user-info .name {
+        font-weight: 600;
+        color: var(--primary-color);
+    }
+
+    .user-info .user-phone {
+        font-size: 0.85rem;
+        color: var(--text-light);
+        margin-top: 0.25rem;
+        font-family: 'Courier New', monospace;
+        letter-spacing: 0.5px;
+    }
+
+    /* Date and time styling to match pending sellers */
+    .user-joined {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+    }
+
+    .user-joined .date {
+        font-weight: 500;
+    }
+
+    .user-joined .time {
+        font-size: 0.85rem;
+        color: var(--text-light);
+    }
+</style>
+<div class="admin-dashboard-content"></div>
+<!-- Dashboard Header -->
+<div class="dashboard-header">
+    <div class="dashboard-avatar">
+        <i class="fas fa-user-clock"></i>
+    </div>
+    <h1>Pending User Approvals</h1>
+    <p>Review and approve user registrations</p>
+</div>
+
+<div class="content-card">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    {% for category, message in messages %}
+    <div class="alert alert-{{ category }} alert-dismissible fade show">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    {% endfor %}
+    {% endif %}
+    {% endwith %}
+
+    {% if pending_users %}
+    <div class="table-container">
+        <table class="users-table">
+            <thead>
+                <tr>
+                    <th>
+                        <i class="fas fa-hashtag"></i>No.
+                    </th>
+                    <th>
+                        <i class="fas fa-user"></i> Name
+                    </th>
+                    <th>
+                        <i class="fas fa-envelope"></i> Email
+                    </th>
+                    <th>
+                        <i class="fas fa-map-marker-alt"></i> Address
+                    </th>
+                    <th>
+                        <i class="fas fa-tag"></i> User Type
+                    </th>
+                    <th>
+                        <i class="fas fa-info-circle"></i> Status
+                    </th>
+                    <th>
+                        <i class="fas fa-calendar"></i> Registered On
+                    </th>
+                    <th>
+                        <i class="fas fa-cogs"></i> Actions
+                    </th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for user in pending_users %}
+                <tr class="user-row" data-user-type="{{ user.user_type.lower() }}" data-user-id="{{ user.id }}">
+                    <td class="sequence-number">
+                        <span class="sequence-badge">{{ loop.index }}</span>
+                    </td>
+                    <td class="user-name">
+                        <div class="user-info">
+                            <span class="name">{{ user.first_name }} {{ user.last_name }}</span>
+                            <span class="user-phone">{{ user.phone_number or 'N/A' }}</span>
+                        </div>
+                    </td>
+                    <td class="user-email">{{ user.email }}</td>
+                    <td class="user-address">
+                        {% if user.address %}
+                        {% set address_parts = user.address.split(',') %}
+                        {% if address_parts|length >= 6 %}
+                        <div class="address-full">
+                            <span class="street">{{ address_parts[0] }}</span>
+                            <span class="location">Brgy. {{ address_parts[1].strip() }}, {{
+                                address_parts[2].strip() }}</span>
+                            <span class="city">{{ address_parts[3].strip() }}, {{ address_parts[4].strip()
+                                }}</span>
+                        </div>
+                        {% else %}
+                        <span class="address-simple">{{ user.address }}</span>
+                        {% endif %}
+                        {% else %}
+                        <span class="no-address">No address provided</span>
+                        {% endif %}
+                    </td>
+                    <td class="user-type">
+                        <span class="type-badge type-{{ user.user_type.lower() }}">
+                            <i
+                                class="fas fa-{% if user.user_type|lower == 'seller' %}store{% elif user.user_type|lower == 'rider' %}shipping-fast{% else %}user-tag{% endif %}"></i>
+                            {{ user.user_type }}
+                        </span>
+                    </td>
+                    <td class="user-status">
+                        <span class="status-badge status-{{ user.status|lower if user.status else 'pending' }}">
+                            <i
+                                class="fas fa-{% if user.status|lower == 'approved' %}check-circle{% elif user.status|lower == 'rejected' %}times-circle{% else %}clock{% endif %}"></i>
+                            {{ user.status|title if user.status else 'Pending' }}
+                        </span>
+                    </td>
+                    <td class="user-joined">
+                        {% if user.created_at %}
+                        <span class="date">{{ user.created_at.strftime('%b %d, %Y') }}</span>
+                        <span class="time">{{ user.created_at.strftime('%I:%M %p') }}</span>
+                        {% else %}
+                        <span class="no-date">Unknown</span>
+                        {% endif %}
+                    </td>
+                    <td class="user-actions">
+                        <div class="action-buttons">
+                            <button class="action-btn approve-btn" onclick="approveUser('{{ user.id }}')"
+                                title="Approve User">
+                                <i class="fas fa-check"></i>
+                            </button>
+                            <button class="action-btn view-btn" onclick="viewDocuments('{{ user.id }}')"
+                                title="View Documents">
+                                <i class="fas fa-file-alt"></i>
+                            </button>
+                            <button class="action-btn reject-btn"
+                                onclick="showRejectModal('{{ user.id }}', '{{ user.first_name }}')" title="Reject User">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-icon">
+            <i class="fas fa-user-clock"></i>
+        </div>
+        <h3>No Pending Approvals</h3>
+        <p>All user registrations have been processed.</p>
+    </div>
+    {% endif %}
+</div>
+</div>
+
+<!-- User Documents Modal -->
+<div id="documentsModal" class="modal-overlay" style="display: none;">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2><i class="fas fa-file-alt"></i> User Documents</h2>
+            <button class="close-btn" onclick="closeDocumentsModal()" title="Close">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="modal-body" id="documentsModalBody">
+            <div class="loading-spinner" style="text-align: center; padding: 2rem;">
+                <i class="fas fa-spinner fa-spin" style="font-size: 2rem; color: #d4af37;"></i>
+                <p style="margin-top: 1rem; color: #6c757d;">Loading documents...</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Image Modal -->
+<div id="imageModal" class="modal-overlay" style="display: none;">
+    <div class="image-modal-content">
+        <button class="close-btn" onclick="closeImageModal()" title="Close">
+            <i class="fas fa-times"></i>
+        </button>
+        <img id="fullImage" class="full-image" src="" alt="Document">
+    </div>
+</div>
+
+<!-- Reject Modal -->
+<div id="rejectModal" class="modal-overlay" style="display: none;">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2><i class="fas fa-times-circle"></i> Reject User Registration</h2>
+            <button class="close-btn" onclick="closeRejectModal()" title="Close">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <form id="rejectForm" method="post">
+            <div class="modal-body">
+                <div class="rejection-warning">
+                    <i class="fas fa-exclamation-triangle"
+                        style="color: #dc3545; font-size: 2rem; margin-bottom: 1rem;"></i>
+                    <p id="rejectMessage">Are you sure you want to reject this user's registration?</p>
+                </div>
+                <div class="form-group">
+                    <label for="rejectionReason" class="form-label">
+                        <i class="fas fa-comment-alt"></i> Reason for rejection:
+                    </label>
+                    <textarea class="form-control" id="rejectionReason" name="rejection_reason" rows="4" required
+                        placeholder="Please provide a detailed reason for rejection. This will be sent to the user via email."></textarea>
+                    <small class="form-text text-muted" style="margin-top: 0.5rem; display: block; color: #6c757d;">
+                        <i class="fas fa-info-circle"></i> Be specific and professional as this message will be visible
+                        to the user.
+                    </small>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeRejectModal()">
+                    <i class="fas fa-arrow-left"></i> Cancel
+                </button>
+                <button type="submit" class="btn btn-danger">
+                    <i class="fas fa-times-circle"></i> Reject User
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function approveUser(userId) {
+        if (confirm('Are you sure you want to approve this user?')) {
+            const button = event.target.closest('.approve-btn');
+            const originalContent = button.innerHTML;
+            button.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+            button.disabled = true;
+
+            // Get user name for success message
+            const row = button.closest('tr');
+            const userNameElement = row.querySelector('.user-name .name');
+            const userName = userNameElement ? userNameElement.textContent.trim() : 'User';
+
+            fetch(`/approve_user/${userId}`, {
+                method: 'GET'
+            })
+                .then(response => {
+                    if (response.ok) {
+                        // Show toast notification for approval
+                        showToast(
+                            'User Approved',
+                            `${userName} has been approved successfully!`,
+                            'success',
+                            'The user can now access their account and use the platform.'
+                        );
+
+                        // Remove the row with animation
+                        row.style.transition = 'all 0.5s ease';
+                        row.style.opacity = '0.5';
+                        row.style.transform = 'translateX(-20px)';
+
+                        setTimeout(() => {
+                            row.remove();
+
+                            // Check if table is empty
+                            const tbody = document.querySelector('.users-table tbody');
+                            if (tbody && tbody.children.length === 0) {
+                                // Show empty state
+                                const tableContainer = document.querySelector('.table-container');
+                                if (tableContainer) {
+                                    tableContainer.innerHTML = `
+                                    <div class="empty-state">
+                                        <div class="empty-icon">
+                                            <i class="fas fa-user-clock"></i>
+                                        </div>
+                                        <h3>No Pending Approvals</h3>
+                                        <p>All user registrations have been processed.</p>
+                                    </div>
+                                `;
+                                }
+                            }
+                        }, 500);
+                    } else {
+                        throw new Error('Approval failed');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    showToast(
+                        'Approval Failed',
+                        'There was an error processing the approval. Please try again.',
+                        'error',
+                        error.message
+                    );
+
+                    // Restore button
+                    button.innerHTML = originalContent;
+                    button.disabled = false;
+                });
+        }
+    }
+
+    function viewDocuments(userId) {
+        // Show loading modal first
+        document.getElementById('documentsModal').style.display = 'flex';
+
+        console.log('Fetching documents for user ID:', userId);
+        fetch(`/api/user_documents/${userId}`)
+            .then(response => {
+                console.log('Response status:', response.status);
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                return response.json();
+            })
+            .then(data => {
+                console.log('Response data:', data);
+                if (data.success) {
+                    showDocumentsModal(data.user, data.documents);
+                } else {
+                    showErrorInModal('Error loading user documents: ' + data.error);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showErrorInModal('Error loading user documents. Please try again.');
+            });
+    }
+
+    function showDocumentsModal(user, documents) {
+        const modalBody = document.getElementById('documentsModalBody');
+
+        console.log('Documents data:', documents); // Debug log
+
+        let documentsHtml = `
+            <div class="user-info-section">
+                <h3><i class="fas fa-user"></i> User Information</h3>
+                <div class="user-details">
+                    <p><strong>Name:</strong> ${user.first_name} ${user.last_name}</p>
+                    <p><strong>Email:</strong> ${user.email}</p>
+                    <p><strong>Phone:</strong> ${user.phone_number || 'N/A'}</p>
+                    <p><strong>Address:</strong> ${user.address || 'N/A'}</p>
+                    <p><strong>User Type:</strong> ${user.user_type}</p>
+                    ${user.user_type.toLowerCase() === 'rider' && user.vehicle_type ? `
+                        <div class="vehicle-info">
+                            <h4><i class="fas fa-motorcycle"></i> Vehicle Information</h4>
+                            <p><strong>Vehicle Type:</strong> ${user.vehicle_type}</p>
+                            <p><strong>Model:</strong> ${user.vehicle_model || 'N/A'}</p>
+                            <p><strong>Plate Number:</strong> ${user.vehicle_plate_number || 'N/A'}</p>
+                            <p><strong>Year Model:</strong> ${user.vehicle_year_model || 'N/A'}</p>
+                        </div>
+                    ` : ''}
+                </div>
+            </div>
+        `;
+
+        // Always show document grid since backend provides fallback
+        documentsHtml += '<div class="document-grid">';
+
+        console.log('Documents object:', documents);
+        console.log('Backend path_variations:', documents.path_variations);
+
+        // Use backend path variations directly
+        const pathVariations = documents.path_variations || ['/static/uploads/ids/test-id.jpg'];
+        const primaryPath = pathVariations[0];
+
+        console.log('Using path variations:', pathVariations);
+        console.log('Primary path:', primaryPath);
+
+        documentsHtml += `
+            <div class="document-card">
+                <h3><i class="fas fa-id-card"></i> Valid ID</h3>
+                <div class="image-container clickable-image" 
+                     data-image-src="${primaryPath}" 
+                     data-alt-text="Valid ID" 
+                     data-path-variations='${JSON.stringify(pathVariations)}' 
+                     title="Click to view full size" 
+                     style="cursor: pointer;">
+                    <img src="${primaryPath}" 
+                         alt="Valid ID" 
+                         onload="console.log('✅ Thumbnail loaded successfully:', this.src)"
+                         onerror="console.log('❌ Thumbnail failed to load:', this.src); handleImageError(this, ${JSON.stringify(pathVariations)}, '${documents.valid_id_path || 'test-id.jpg'}')"
+                         loading="lazy">
+                    <div class="image-overlay">
+                        <i class="fas fa-search-plus"></i>
+                        <span>Click to enlarge</span>
+                    </div>
+                </div>
+            </div>
+        `;
+
+        // Add rider-specific documents if user is a rider
+        if (user.user_type.toLowerCase() === 'rider') {
+            // OR/CR Document
+            if (documents.or_cr_variations && documents.or_cr_variations.length > 0) {
+                const orCrPath = documents.or_cr_variations[0];
+                documentsHtml += `
+                    <div class="document-card">
+                        <h3><i class="fas fa-file-alt"></i> OR/CR</h3>
+                        <div class="image-container clickable-image" 
+                             data-image-src="${orCrPath}" 
+                             data-alt-text="OR/CR Document" 
+                             data-path-variations='${JSON.stringify(documents.or_cr_variations)}' 
+                             title="Click to view full size" 
+                             style="cursor: pointer;">
+                            <img src="${orCrPath}" 
+                                 alt="OR/CR Document" 
+                                 onload="console.log('✅ OR/CR loaded successfully:', this.src)"
+                                 onerror="console.log('❌ OR/CR failed to load:', this.src); handleImageError(this, ${JSON.stringify(documents.or_cr_variations)}, '${documents.or_cr_path || 'or-cr.jpg'}')"
+                                 loading="lazy">
+                            <div class="image-overlay">
+                                <i class="fas fa-search-plus"></i>
+                                <span>Click to enlarge</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            // NBI Clearance Document
+            if (documents.nbi_variations && documents.nbi_variations.length > 0) {
+                const nbiPath = documents.nbi_variations[0];
+                documentsHtml += `
+                    <div class="document-card">
+                        <h3><i class="fas fa-certificate"></i> NBI Clearance</h3>
+                        <div class="image-container clickable-image" 
+                             data-image-src="${nbiPath}" 
+                             data-alt-text="NBI Clearance" 
+                             data-path-variations='${JSON.stringify(documents.nbi_variations)}' 
+                             title="Click to view full size" 
+                             style="cursor: pointer;">
+                            <img src="${nbiPath}" 
+                                 alt="NBI Clearance" 
+                                 onload="console.log('✅ NBI Clearance loaded successfully:', this.src)"
+                                 onerror="console.log('❌ NBI Clearance failed to load:', this.src); handleImageError(this, ${JSON.stringify(documents.nbi_variations)}, '${documents.nbi_clearance_path || 'nbi-clearance.jpg'}')"
+                                 loading="lazy">
+                            <div class="image-overlay">
+                                <i class="fas fa-search-plus"></i>
+                                <span>Click to enlarge</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        documentsHtml += '</div>';
+
+        modalBody.innerHTML = documentsHtml;
+
+        // Add fade-in animation
+        setTimeout(() => {
+            modalBody.style.opacity = '1';
+        }, 100);
+
+        // Add click event listeners to clickable images
+        setTimeout(() => {
+            const clickableImages = modalBody.querySelectorAll('.clickable-image');
+            console.log('🔗 Found clickable images:', clickableImages.length);
+
+            clickableImages.forEach((container, index) => {
+                console.log(`🖱️ Adding click listener to image ${index + 1}`);
+
+                container.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+
+                    console.log('🖱️ Image container clicked!');
+
+                    const imageSrc = this.getAttribute('data-image-src');
+                    const altText = this.getAttribute('data-alt-text');
+                    const pathVariationsStr = this.getAttribute('data-path-variations');
+
+                    console.log('📊 Click data:', { imageSrc, altText, pathVariationsStr });
+
+                    try {
+                        const pathVariations = JSON.parse(pathVariationsStr);
+                        console.log('🚀 Opening image modal with:', imageSrc, altText, pathVariations);
+                        openImageModalWithFallbacks(imageSrc, altText, pathVariations);
+                    } catch (error) {
+                        console.error('❌ Error parsing path variations:', error);
+                        openImageModal(imageSrc, altText);
+                    }
+                });
+
+                // Also add hover effect for debugging
+                container.addEventListener('mouseenter', function () {
+                    console.log('🖱️ Mouse entered image container');
+                    this.style.transform = 'scale(1.02)';
+                });
+
+                container.addEventListener('mouseleave', function () {
+                    this.style.transform = 'scale(1)';
+                });
+            });
+        }, 200);
+
+        // Test if the test image exists
+        console.log('Testing if test image exists...');
+        const testImg = new Image();
+        testImg.onload = function () {
+            console.log('✅ Test image loads successfully: /static/uploads/ids/test-id.jpg');
+        };
+        testImg.onerror = function () {
+            console.log('❌ Test image failed to load: /static/uploads/ids/test-id.jpg');
+        };
+        testImg.src = '/static/uploads/ids/test-id.jpg';
+    }
+
+    function handleImageError(imgElement, pathVariations, originalPath) {
+        console.log('Image failed to load, trying alternative paths...', pathVariations);
+
+        // Parse pathVariations if it's a string
+        if (typeof pathVariations === 'string') {
+            try {
+                pathVariations = JSON.parse(pathVariations);
+            } catch (e) {
+                console.error('Failed to parse pathVariations:', e);
+                pathVariations = [];
+            }
+        }
+
+        // Get current src to avoid infinite loops
+        const currentSrc = imgElement.src;
+        const currentPath = currentSrc.split(window.location.origin)[1] || currentSrc;
+
+        // Find next path to try
+        const currentIndex = pathVariations.findIndex(path => currentPath === path);
+        const nextIndex = currentIndex + 1;
+
+        if (nextIndex < pathVariations.length) {
+            console.log(`Trying path ${nextIndex + 1}/${pathVariations.length}:`, pathVariations[nextIndex]);
+            imgElement.src = pathVariations[nextIndex];
+        } else {
+            // All paths failed, show error
+            console.error('All image path variations failed:', pathVariations);
+            imgElement.parentElement.parentElement.innerHTML = `
+                <div class="no-document">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <p>Image failed to load</p>
+                    <small style="word-break: break-all; margin-top: 0.5rem; display: block;">
+                        Original path: ${originalPath}<br>
+                        Tried paths: ${Array.isArray(pathVariations) ? pathVariations.join(', ') : 'Invalid path variations'}
+                    </small>
+                    <button class="btn btn-secondary" onclick="testImagePaths('${originalPath}')" style="margin-top: 1rem; font-size: 0.8rem;">
+                        <i class="fas fa-search"></i> Test Paths
+                    </button>
+                </div>
+            `;
+        }
+    }
+
+    function testImagePaths(originalPath) {
+        console.log('Testing image paths for:', originalPath);
+
+        // Common path patterns to test
+        const testPaths = [
+            originalPath,
+            '/' + originalPath,
+            '/static/' + originalPath.replace(/^(static\/)?/, ''),
+            originalPath.replace(/^\/+/, '/'),
+            '/static/images/uploads/' + originalPath.split('/').pop(),
+            '/static/uploads/ids/' + originalPath.split('/').pop(),
+            '/uploads/' + originalPath.split('/').pop()
+        ];
+
+        console.log('Testing paths:', testPaths);
+
+        testPaths.forEach((path, index) => {
+            const testImg = new Image();
+            testImg.onload = function () {
+                console.log(`✅ Path ${index + 1} works:`, path);
+            };
+            testImg.onerror = function () {
+                console.log(`❌ Path ${index + 1} failed:`, path);
+            };
+            testImg.src = path;
+        });
+    }
+
+    function showErrorInModal(errorMessage) {
+        const modalBody = document.getElementById('documentsModalBody');
+        modalBody.innerHTML = `
+            <div class="empty-state">
+                <div class="empty-icon">
+                    <i class="fas fa-exclamation-triangle" style="color: #dc3545;"></i>
+                </div>
+                <h3>Error Loading Documents</h3>
+                <p>${errorMessage}</p>
+                <button class="btn btn-secondary" onclick="closeDocumentsModal()" style="margin-top: 1rem;">
+                    <i class="fas fa-times"></i> Close
+                </button>
+            </div>
+        `;
+    }
+
+    function closeDocumentsModal() {
+        const modal = document.getElementById('documentsModal');
+        modal.style.opacity = '0';
+        setTimeout(() => {
+            modal.style.display = 'none';
+            modal.style.opacity = '1';
+        }, 300);
+    }
+
+    function openImageModal(imageSrc, altText) {
+        console.log('🖼️ openImageModal called with:', imageSrc, altText);
+
+        const fullImage = document.getElementById('fullImage');
+        const imageModal = document.getElementById('imageModal');
+
+        if (!fullImage || !imageModal) {
+            console.error('❌ Modal elements not found!');
+            return;
+        }
+
+        console.log('✅ Modal elements found, opening image modal...');
+
+        // Show modal first
+        imageModal.style.display = 'flex';
+        preventBodyScroll(true);
+
+        // Reset image state
+        fullImage.style.opacity = '0';
+        fullImage.style.transform = 'scale(0.9)';
+        fullImage.classList.remove('zoomed');
+        fullImage.style.cursor = 'zoom-in';
+
+        // Set image source and alt text
+        fullImage.src = imageSrc;
+        fullImage.alt = altText;
+
+        // Animate image in once loaded
+        fullImage.onload = function () {
+            console.log('✅ Image loaded successfully');
+            setTimeout(() => {
+                fullImage.style.opacity = '1';
+                fullImage.style.transform = 'scale(1)';
+            }, 50);
+        };
+
+        // Handle image load error
+        fullImage.onerror = function () {
+            console.error('❌ Failed to load image:', imageSrc);
+            showImageError(imageSrc, [imageSrc]);
+        };
+    }
+
+    function openImageModalWithFallbacks(primaryPath, altText, pathVariations) {
+        console.log('🖼️ openImageModalWithFallbacks called with:', primaryPath, altText, pathVariations);
+
+        const fullImage = document.getElementById('fullImage');
+        const imageModal = document.getElementById('imageModal');
+
+        if (!fullImage || !imageModal) {
+            console.error('❌ Modal elements not found!');
+            return;
+        }
+
+        console.log('✅ Opening image modal...');
+
+        // Show modal first
+        imageModal.style.display = 'flex';
+        imageModal.style.opacity = '1';
+        preventBodyScroll(true);
+
+        // Reset image state
+        fullImage.style.opacity = '0';
+        fullImage.style.transform = 'scale(0.9)';
+        fullImage.classList.remove('zoomed');
+        fullImage.style.cursor = 'zoom-in';
+        fullImage.alt = altText;
+
+        // Clear any previous src to ensure fresh load
+        fullImage.src = '';
+
+        // Try to load image with fallback paths
+        tryLoadImageWithFallbacks(pathVariations, altText, fullImage);
+    }
+
+    function showFullImage(imageSrc, altText, pathVariations = null) {
+        // This function is kept for backward compatibility
+        openImageModal(imageSrc, altText);
+    }
+
+    function tryLoadImageWithFallbacks(pathVariations, altText, targetImg) {
+        console.log('🔄 Trying image paths:', pathVariations);
+
+        if (!pathVariations || pathVariations.length === 0) {
+            console.error('❌ No path variations provided');
+            showImageError('No paths provided', []);
+            return;
+        }
+
+        let currentIndex = 0;
+
+        function tryNextPath() {
+            if (currentIndex >= pathVariations.length) {
+                // All paths failed
+                console.error('❌ All image paths failed:', pathVariations);
+                showImageError(pathVariations[0], pathVariations);
+                return;
+            }
+
+            const currentPath = pathVariations[currentIndex];
+            console.log(`🔍 Trying path ${currentIndex + 1}/${pathVariations.length}:`, currentPath);
+
+            // Create a test image to check if path works
+            const testImg = new Image();
+
+            testImg.onload = function () {
+                console.log('✅ Image loaded successfully:', currentPath);
+
+                // Set the actual image source
+                targetImg.src = currentPath;
+                targetImg.alt = altText;
+
+                // Animate image in
+                setTimeout(() => {
+                    targetImg.style.opacity = '1';
+                    targetImg.style.transform = 'scale(1)';
+                    console.log('✅ Image animation complete');
+                }, 100);
+            };
+
+            testImg.onerror = function () {
+                console.log(`❌ Path ${currentIndex + 1} failed:`, currentPath);
+                currentIndex++;
+                tryNextPath();
+            };
+
+            // Add timeout to prevent hanging
+            setTimeout(() => {
+                if (testImg.complete === false) {
+                    console.log(`⏰ Timeout for path ${currentIndex + 1}:`, currentPath);
+                    currentIndex++;
+                    tryNextPath();
+                }
+            }, 5000);
+
+            testImg.src = currentPath;
+        }
+
+        tryNextPath();
+    }
+
+    function showImageError(originalSrc, triedPaths) {
+        const imageModalContent = document.querySelector('.image-modal-content');
+        imageModalContent.innerHTML = `
+            <button class="close-btn" onclick="closeImageModal()" title="Close">
+                <i class="fas fa-times"></i>
+            </button>
+            <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3rem; color: #6c757d; max-width: 500px;">
+                <i class="fas fa-exclamation-triangle" style="font-size: 3rem; color: #dc3545; margin-bottom: 1rem;"></i>
+                <h3 style="margin-bottom: 0.5rem; color: #2c3e50;">Image Not Found</h3>
+                <p style="text-align: center; margin: 0 0 1rem 0;">The image could not be loaded from any of the expected locations.</p>
+                <details style="width: 100%; margin-top: 1rem;">
+                    <summary style="cursor: pointer; color: #6c757d; font-size: 0.9rem;">Show technical details</summary>
+                    <div style="margin-top: 0.5rem; font-size: 0.8rem; color: #adb5bd;">
+                        <strong>Original path:</strong><br>
+                        <code style="word-break: break-all; background: #f8f9fa; padding: 0.25rem; border-radius: 4px;">${originalSrc}</code><br><br>
+                        <strong>Tried paths:</strong><br>
+                        ${triedPaths.map(path => `<code style="word-break: break-all; background: #f8f9fa; padding: 0.25rem; border-radius: 4px; display: block; margin: 0.25rem 0;">${path}</code>`).join('')}
+                    </div>
+                </details>
+                <button class="btn btn-secondary" onclick="closeImageModal()" style="margin-top: 1.5rem;">
+                    <i class="fas fa-times"></i> Close
+                </button>
+            </div>
+        `;
+    }
+
+    function closeImageModal() {
+        const modal = document.getElementById('imageModal');
+        const fullImage = document.getElementById('fullImage');
+
+        // Reset image state
+        fullImage.classList.remove('zoomed');
+        fullImage.style.transform = 'scale(1)';
+
+        modal.style.opacity = '0';
+        setTimeout(() => {
+            modal.style.display = 'none';
+            modal.style.opacity = '1';
+
+            // Reset image modal content in case it was showing an error
+            const imageModalContent = document.querySelector('.image-modal-content');
+            imageModalContent.innerHTML = `
+                <button class="close-btn" onclick="closeImageModal()" title="Close">
+                    <i class="fas fa-times"></i>
+                </button>
+                <img id="fullImage" class="full-image" src="" alt="Document">
+            `;
+        }, 300);
+    }
+
+    // Test function to verify image modal works
+    function testImageModal() {
+        console.log('🧪 Testing image modal...');
+        openImageModalWithFallbacks('/static/uploads/ids/test-id.jpg', 'Test Image', [
+            '/static/uploads/ids/test-id.jpg',
+            '/uploads/ids/test-id.jpg'
+        ]);
+    }
+
+    // Test function to check if clickable images exist
+    function checkClickableImages() {
+        const clickableImages = document.querySelectorAll('.clickable-image');
+        console.log('🔍 Found clickable images:', clickableImages.length);
+
+        clickableImages.forEach((img, index) => {
+            console.log(`Image ${index + 1}:`, {
+                element: img,
+                dataSrc: img.getAttribute('data-image-src'),
+                dataAlt: img.getAttribute('data-alt-text'),
+                dataVariations: img.getAttribute('data-path-variations')
+            });
+        });
+
+        return clickableImages.length;
+    }
+
+    // Add zoom functionality to full image
+    document.addEventListener('DOMContentLoaded', function () {
+        // Add click to zoom functionality
+        document.addEventListener('click', function (e) {
+            if (e.target.id === 'fullImage') {
+                const img = e.target;
+                img.classList.toggle('zoomed');
+
+                // Update cursor based on zoom state
+                if (img.classList.contains('zoomed')) {
+                    img.style.cursor = 'zoom-out';
+                } else {
+                    img.style.cursor = 'zoom-in';
+                }
+            }
+        });
+
+        // Add test button for debugging (remove in production)
+        console.log('🔧 Image modal test function available: testImageModal()');
+    });
+
+    function showRejectModal(userId, userName) {
+        const modal = document.getElementById('rejectModal');
+        const form = document.getElementById('rejectForm');
+        const textarea = document.getElementById('rejectionReason');
+
+        document.getElementById('rejectMessage').innerHTML = `
+            Are you sure you want to reject <strong>${userName}'s</strong> registration?
+            <br><small style="color: #6c757d; margin-top: 0.5rem; display: block;">
+                This action cannot be undone and the user will be notified.
+            </small>
+        `;
+
+        form.action = `/reject-user/${userId}`;
+        textarea.value = '';
+        textarea.focus();
+
+        modal.style.display = 'flex';
+
+        // Add form validation and AJAX submission
+        form.onsubmit = function (e) {
+            e.preventDefault();
+
+            if (textarea.value.trim().length < 10) {
+                textarea.style.borderColor = '#dc3545';
+                textarea.focus();
+
+                // Show error message
+                let errorMsg = document.querySelector('.rejection-error');
+                if (!errorMsg) {
+                    errorMsg = document.createElement('small');
+                    errorMsg.className = 'rejection-error';
+                    errorMsg.style.color = '#dc3545';
+                    errorMsg.style.display = 'block';
+                    errorMsg.style.marginTop = '0.5rem';
+                    textarea.parentNode.appendChild(errorMsg);
+                }
+                errorMsg.textContent = 'Please provide a detailed reason (at least 10 characters).';
+
+                setTimeout(() => {
+                    textarea.style.borderColor = '';
+                    if (errorMsg) errorMsg.remove();
+                }, 3000);
+
+                return false;
+            }
+
+            // Show loading state
+            const submitBtn = form.querySelector('button[type="submit"]');
+            const originalContent = submitBtn.innerHTML;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Rejecting...';
+            submitBtn.disabled = true;
+
+            // Submit via AJAX
+            const formData = new FormData();
+            formData.append('rejection_reason', textarea.value.trim());
+
+            fetch(`/reject-user/${userId}`, {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Accept': 'application/json'
+                }
+            })
+                .then(response => {
+                    console.log('Response status:', response.status);
+                    console.log('Response ok:', response.ok);
+
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    console.log('Response data:', data);
+
+                    if (data.success) {
+                        // Close modal
+                        closeRejectModal();
+
+                        // Show toast notification for rejection
+                        showToast(
+                            'User Rejected',
+                            `${data.user_name} has been rejected and notified via email.`,
+                            'error',
+                            'The user can re-apply with updated information if needed.'
+                        );
+
+                        // Remove the row with animation
+                        const row = document.querySelector(`tr[data-user-id="${userId}"]`);
+
+                        if (row) {
+                            row.style.transition = 'all 0.5s ease';
+                            row.style.opacity = '0.5';
+                            row.style.transform = 'translateX(-20px)';
+
+                            setTimeout(() => {
+                                row.remove();
+
+                                // Check if table is empty
+                                const tbody = document.querySelector('.users-table tbody');
+                                if (tbody && tbody.children.length === 0) {
+                                    // Show empty state
+                                    const tableContainer = document.querySelector('.table-container');
+                                    if (tableContainer) {
+                                        tableContainer.innerHTML = `
+                                        <div class="empty-state">
+                                            <div class="empty-icon">
+                                                <i class="fas fa-user-clock"></i>
+                                            </div>
+                                            <h3>No Pending Approvals</h3>
+                                            <p>All user registrations have been processed.</p>
+                                        </div>
+                                    `;
+                                    }
+                                }
+                            }, 500);
+                        }
+                    } else {
+                        throw new Error(data.error || 'Rejection failed');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error details:', error);
+                    showToast(
+                        'Rejection Failed',
+                        'There was an error processing the rejection. Please try again.',
+                        'error',
+                        error.message
+                    );
+
+                    // Restore button
+                    submitBtn.innerHTML = originalContent;
+                    submitBtn.disabled = false;
+                });
+
+            return false;
+        };
+    }
+
+    function closeRejectModal() {
+        const modal = document.getElementById('rejectModal');
+        const form = document.getElementById('rejectForm');
+
+        modal.style.opacity = '0';
+        setTimeout(() => {
+            modal.style.display = 'none';
+            modal.style.opacity = '1';
+            form.reset();
+
+            // Reset submit button if it was in loading state
+            const submitBtn = form.querySelector('button[type="submit"]');
+            submitBtn.innerHTML = '<i class="fas fa-times-circle"></i> Reject User';
+            submitBtn.disabled = false;
+        }, 300);
+    }
+
+    // Enhanced modal interactions
+    document.getElementById('documentsModal').addEventListener('click', function (e) {
+        if (e.target === this) {
+            closeDocumentsModal();
+        }
+    });
+
+    document.getElementById('imageModal').addEventListener('click', function (e) {
+        if (e.target === this) {
+            closeImageModal();
+        }
+    });
+
+    document.getElementById('rejectModal').addEventListener('click', function (e) {
+        if (e.target === this) {
+            closeRejectModal();
+        }
+    });
+
+    // Keyboard support for modals
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+            // Close any open modal
+            if (document.getElementById('documentsModal').style.display === 'flex') {
+                closeDocumentsModal();
+            } else if (document.getElementById('imageModal').style.display === 'flex') {
+                closeImageModal();
+            } else if (document.getElementById('rejectModal').style.display === 'flex') {
+                closeRejectModal();
+            }
+        }
+    });
+
+    // Prevent body scroll when modal is open
+    function preventBodyScroll(prevent) {
+        if (prevent) {
+            document.body.style.overflow = 'hidden';
+        } else {
+            document.body.style.overflow = '';
+        }
+    }
+
+    // Update modal functions to handle body scroll
+    const originalCloseDocumentsModal = closeDocumentsModal;
+    closeDocumentsModal = function () {
+        preventBodyScroll(false);
+        originalCloseDocumentsModal();
+    };
+
+    const originalCloseImageModal = closeImageModal;
+    closeImageModal = function () {
+        preventBodyScroll(false);
+        originalCloseImageModal();
+    };
+
+    const originalCloseRejectModal = closeRejectModal;
+    closeRejectModal = function () {
+        preventBodyScroll(false);
+        originalCloseRejectModal();
+    };
+
+    // Update show functions to prevent body scroll - removed conflicting redefinitions
+
+    // Toast notification system
+    function showToast(title, message, type = 'info', details = null) {
+        const toastContainer = document.getElementById('toastContainer');
+        if (!toastContainer) return;
+
+        // Get current timestamp
+        const now = new Date();
+        const timeString = now.toLocaleTimeString('en-US', {
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: true
+        });
+
+        // Get appropriate icon
+        const icons = {
+            success: 'fas fa-check-circle',
+            error: 'fas fa-exclamation-circle',
+            warning: 'fas fa-exclamation-triangle',
+            info: 'fas fa-info-circle'
+        };
+
+        // Create details HTML if provided
+        const detailsHTML = details ? `
+            <div class="toast-details">${details}</div>
+        ` : '';
+
+        // Create toast element
+        const toastId = 'toast-' + Date.now();
+        const toastHTML = `
+            <div class="toast-notification toast-${type}" id="${toastId}">
+                <div class="toast-header">
+                    <div class="toast-icon">
+                        <i class="${icons[type]}"></i>
+                    </div>
+                    <div class="toast-content">
+                        <div class="toast-title">${title}</div>
+                        <div class="toast-message">${message}</div>
+                    </div>
+                    <button class="toast-close" onclick="closeToast('${toastId}')" title="Close">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <div class="toast-body">
+                    ${detailsHTML}
+                    <div class="toast-timestamp">
+                        <i class="fas fa-clock"></i> ${timeString}
+                    </div>
+                </div>
+                <div class="toast-progress toast-${type}"></div>
+            </div>
+        `;
+
+        // Add toast to container
+        toastContainer.insertAdjacentHTML('beforeend', toastHTML);
+
+        const toastElement = document.getElementById(toastId);
+
+        // Show toast with animation
+        setTimeout(() => {
+            toastElement.classList.add('show');
+        }, 100);
+
+        // Auto-hide after 5 seconds for success and info
+        if (type === 'success' || type === 'info') {
+            const progressBar = toastElement.querySelector('.toast-progress');
+
+            // Start progress bar animation
+            setTimeout(() => {
+                progressBar.style.width = '0%';
+            }, 200);
+
+            // Auto-remove after 5 seconds
+            setTimeout(() => {
+                closeToast(toastId);
+            }, 5000);
+        }
+
+        // Limit number of toasts (keep only last 3)
+        const allToasts = toastContainer.querySelectorAll('.toast-notification');
+        if (allToasts.length > 3) {
+            const oldestToast = allToasts[0];
+            closeToast(oldestToast.id);
+        }
+    }
+
+    function closeToast(toastId) {
+        const toast = document.getElementById(toastId);
+        if (!toast) return;
+
+        toast.classList.remove('show');
+        toast.classList.add('hide');
+
+        setTimeout(() => {
+            if (toast.parentElement) {
+                toast.remove();
+            }
+        }, 400);
+    }
+
+    // Helper functions for backward compatibility
+    function showSuccessMessage(message, details = null) {
+        showToast('Success', message, 'success', details);
+    }
+
+    function showErrorMessage(message, details = null) {
+        showToast('Error', message, 'error', details);
+    }
+
+    function showWarningMessage(message, details = null) {
+        showToast('Warning', message, 'warning', details);
+    }
+
+    function showInfoMessage(message, details = null) {
+        showToast('Info', message, 'info', details);
+    }
+
+    // Initialize tooltips
+    document.addEventListener('DOMContentLoaded', function () {
+        var tooltipTriggerList = [].slice.call(document.querySelectorAll('[title]'));
+        var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+            return new bootstrap.Tooltip(tooltipTriggerEl);
+        });
+    });
+</script>
+<!-- Toast Container -->
+<div class="toast-container" id="toastContainer"></div>
+
+{% endblock %}

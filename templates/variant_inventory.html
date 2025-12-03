@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Variant Inventory</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.2/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/header.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/variant_inventory.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/success_message_modal.css') }}">
+    <script src="{{ url_for('static', filename='js/logout.js') }}"></script>
+</head>
+<body>
+    {% include 'seller_header.html' %}
+
+    <div class="products-container">
+        <div class="products-header">
+            <div class="products-avatar">
+                <i class="bi bi-boxes"></i>
+            </div>
+            <h1>Variant Inventory Management</h1>
+            <p>Manage stock levels for each color and size combination of your products</p>
+        </div>
+
+        <div class="filters-section">
+            <div class="filters-row">
+                <div class="filter-group">
+                    <label for="searchProduct"><i class="bi bi-search"></i> Search Product</label>
+                    <input type="text" id="searchProduct" placeholder="Search by product name...">
+                </div>
+                <div class="filter-group">
+                    <label for="filterCategory"><i class="bi bi-tags"></i> Category</label>
+                    <select id="filterCategory">
+                        <option value="">All Categories</option>
+                        <option value="SUITS">Suits</option>
+                        <option value="BLAZERS">Blazers</option>
+                        <option value="SHIRTS">Shirts</option>
+                        <option value="PANTS">Pants</option>
+                        <option value="OUTERWEAR">Outerwear</option>
+                        <option value="JACKETS">Jackets</option>
+                        <option value="ACTIVEWEAR">Activewear</option>
+                        <option value="SHOES">Shoes</option>
+                        <option value="GROOMING">Grooming</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label for="filterStock"><i class="bi bi-box-seam"></i> Stock Status</label>
+                    <select id="filterStock">
+                        <option value="">All Stock Levels</option>
+                        <option value="low">Low Stock</option>
+                        <option value="out">Out of Stock</option>
+                        <option value="available">In Stock</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label for="sortBy"><i class="bi bi-sort-down"></i> Sort By</label>
+                    <select id="sortBy">
+                        <option value="newest" selected>Newest First</option>
+                        <option value="oldest">Oldest First</option>
+                        <option value="stock_high">Stock: High to Low</option>
+                        <option value="stock_low">Stock: Low to High</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div id="productsContainer" class="loading">
+            Loading products...
+        </div>
+    </div>
+
+    <!-- Variant Management Modal -->
+    <div id="variantModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalProductName">Manage Variants</h2>
+                <span class="close" onclick="closeVariantModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div id="modalProductCategory" class="modal-category"></div>
+                
+                <!-- Bulk Update Section -->
+                <div class="bulk-update-section">
+                    <h3><i class="bi bi-lightning-charge"></i> Bulk Update</h3>
+                    <p class="bulk-description">Quickly set stock quantity for multiple variants at once</p>
+                    <div class="bulk-controls">
+                        <div class="bulk-input-group">
+                            <label for="bulkStockValue">Stock Quantity:</label>
+                            <input type="number" id="bulkStockValue" min="0" placeholder="Enter quantity" class="bulk-input">
+                        </div>
+                        <div class="bulk-buttons">
+                            <button type="button" class="btn-bulk" onclick="applyBulkUpdate('all')">
+                                <i class="bi bi-check-all"></i> Apply to All
+                            </button>
+                            <button type="button" class="btn-bulk btn-bulk-color" onclick="applyBulkUpdate('color')">
+                                <i class="bi bi-palette"></i> Apply by Color
+                            </button>
+                            <button type="button" class="btn-bulk btn-bulk-size" onclick="applyBulkUpdate('size')">
+                                <i class="bi bi-rulers"></i> Apply by Size
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Color/Size Selection (hidden by default) -->
+                    <div id="bulkColorSelection" class="bulk-selection" style="display: none;">
+                        <label>Select Color:</label>
+                        <select id="bulkColorSelect" class="bulk-select"></select>
+                        <button type="button" class="btn-apply-selection" onclick="applyColorBulk()">Apply</button>
+                    </div>
+                    
+                    <div id="bulkSizeSelection" class="bulk-selection" style="display: none;">
+                        <label>Select Size:</label>
+                        <select id="bulkSizeSelect" class="bulk-select"></select>
+                        <button type="button" class="btn-apply-selection" onclick="applySizeBulk()">Apply</button>
+                    </div>
+                </div>
+
+                <div class="divider"></div>
+
+                <!-- Variants Table -->
+                <table class="variants-table" id="modalVariantsTable">
+                    <thead>
+                        <tr>
+                            <th><i class="bi bi-palette-fill"></i> Color</th>
+                            <th><i class="bi bi-rulers"></i> Size</th>
+                            <th><i class="bi bi-boxes"></i> Stock Quantity</th>
+                            <th><i class="bi bi-info-circle-fill"></i> Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="modalVariantsBody">
+                        <!-- Variants will be loaded here -->
+                    </tbody>
+                </table>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="cancel-btn" onclick="closeVariantModal()">
+                    Cancel
+                </button>
+                <button type="button" class="submit-btn" id="saveVariantsBtn">
+                    Save Changes
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Success Message Modal -->
+    <div id="successModal" class="success-modal">
+        <div class="success-modal-content">
+            <div class="success-icon">
+                <i class="bi bi-check-circle-fill success-checkmark"></i>
+            </div>
+            <h2>Success!</h2>
+            <p class="thank-you-message">Variants Updated Successfully</p>
+            <p class="order-message">Your product variant stock quantities have been saved and updated in the system.</p>
+            <div class="success-modal-buttons">
+                <button class="continue-shopping-btn" onclick="closeSuccessModal()">
+                    <i class="bi bi-check-lg"></i> OK
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let allProducts = [];
+        let currentProductId = null;
+        let currentPage = 1;
+        const itemsPerPage = 20;
+
+        document.addEventListener('DOMContentLoaded', function() {
+            loadProducts();
+        });
+
+        function sortProducts(products, sortBy) {
+            const sorted = [...products];
+            
+            switch(sortBy) {
+                case 'newest':
+                    return sorted.sort((a, b) => b.id - a.id);
+                case 'oldest':
+                    return sorted.sort((a, b) => a.id - b.id);
+                case 'name_asc':
+                    return sorted.sort((a, b) => a.name.localeCompare(b.name));
+                case 'name_desc':
+                    return sorted.sort((a, b) => b.name.localeCompare(a.name));
+                case 'stock_high':
+                    return sorted.sort((a, b) => (b.total_quantity || 0) - (a.total_quantity || 0));
+                case 'stock_low':
+                    return sorted.sort((a, b) => (a.total_quantity || 0) - (b.total_quantity || 0));
+                case 'category_asc':
+                    return sorted.sort((a, b) => a.category.localeCompare(b.category));
+                case 'category_desc':
+                    return sorted.sort((a, b) => b.category.localeCompare(a.category));
+                default:
+                    return sorted.sort((a, b) => b.id - a.id); // Default to newest
+            }
+        }
+
+        function loadProducts() {
+            const container = document.getElementById('productsContainer');
+            container.innerHTML = '<div class="loading">Loading products...</div>';
+
+            fetch('/api/seller/products-with-variants')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        allProducts = data.products;
+                        // Apply default sort (newest first)
+                        const sortBy = document.getElementById('sortBy').value;
+                        const sorted = sortProducts(allProducts, sortBy);
+                        displayProducts(sorted);
+                    } else {
+                        showAlert('error', data.error || 'Failed to load products');
+                        container.innerHTML = '<div class="no-products"><p>Error loading products</p></div>';
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    showAlert('error', 'Failed to load products');
+                    container.innerHTML = '<div class="no-products"><p>Error loading products</p></div>';
+                });
+        }
+
+        function displayProducts(products) {
+            const container = document.getElementById('productsContainer');
+            
+            if (!products || products.length === 0) {
+                container.innerHTML = `
+                    <div class="no-products">
+                        <h3>No Products Found</h3>
+                        <p>No products with variants available or no products match your filters.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            // Calculate pagination
+            const totalPages = Math.ceil(products.length / itemsPerPage);
+            const startIndex = (currentPage - 1) * itemsPerPage;
+            const endIndex = startIndex + itemsPerPage;
+            const paginatedProducts = products.slice(startIndex, endIndex);
+
+            let tableHTML = `
+                <div class="main-table-wrapper">
+                    <table class="main-products-table">
+                        <thead>
+                            <tr>
+                                <th><i class="bi bi-hash"></i> No.</th>
+                                <th><i class="bi bi-box-seam"></i> Product Name</th>
+                                <th><i class="bi bi-tag"></i> Category</th>
+                                <th><i class="bi bi-boxes"></i> Total Stock</th>
+                                <th><i class="bi bi-gear"></i> Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `;
+
+            paginatedProducts.forEach((product, index) => {
+                const totalStock = product.total_quantity || 0;
+                const lowStockThreshold = product.low_stock_threshold || 5;
+                const hasVariants = product.colors && product.colors.length > 0 && product.sizes && product.sizes.length > 0;
+                
+                // Determine stock status based on threshold
+                const isOutOfStock = totalStock === 0;
+                const isLowStock = totalStock > 0 && totalStock <= lowStockThreshold;
+                const stockClass = isOutOfStock ? 'stock-zero' : isLowStock ? 'stock-low' : 'stock-good';
+                const stockIcon = isOutOfStock ? 'x-circle-fill' : isLowStock ? 'exclamation-triangle-fill' : 'check-circle-fill';
+                
+                const actualIndex = startIndex + index + 1;
+                
+                tableHTML += `
+                    <tr>
+                        <td class="text-center">
+                            <span class="row-number">${actualIndex}</span>
+                        </td>
+                        <td class="product-name-cell">
+                            <strong>${product.name}</strong>
+                        </td>
+                        <td>
+                            <span class="category-badge">${product.category}</span>
+                        </td>
+                        <td class="text-center">
+                            <span class="stock-total ${stockClass}">
+                                <i class="bi bi-${stockIcon}"></i>
+                                ${totalStock}
+                            </span>
+                        </td>
+                        <td class="text-center">
+                            ${hasVariants ? `
+                                <button class="btn-manage" onclick="openVariantModal(${product.id})" title="Manage Variants">
+                                    <i class="bi bi-gear"></i> Manage Variants
+                                </button>
+                            ` : `
+                                <span class="no-variants-text">No variants</span>
+                            `}
+                        </td>
+                    </tr>
+                `;
+            });
+
+            tableHTML += `
+                        </tbody>
+                    </table>
+                </div>
+            `;
+
+            // Add pagination
+            if (totalPages > 1) {
+                tableHTML += renderPagination(currentPage, totalPages, products.length);
+            }
+
+            container.innerHTML = tableHTML;
+        }
+
+        function renderPagination(page, totalPages, totalItems) {
+            const startItem = ((page - 1) * itemsPerPage) + 1;
+            const endItem = Math.min(page * itemsPerPage, totalItems);
+            
+            let paginationHTML = `
+                <div class="pagination-container">
+                    <div class="pagination-info">
+                        Showing ${startItem} to ${endItem} of ${totalItems} products
+                    </div>
+                    <div class="pagination">
+                        <button class="pagination-btn ${page === 1 ? 'disabled' : ''}" 
+                                onclick="changePage(${page - 1})" 
+                                ${page === 1 ? 'disabled' : ''}>
+                            <i class="bi bi-chevron-left"></i> Previous
+                        </button>
+                        <div class="page-numbers">
+            `;
+
+            // Generate page numbers
+            const maxVisiblePages = 5;
+            let startPage = Math.max(1, page - Math.floor(maxVisiblePages / 2));
+            let endPage = Math.min(totalPages, startPage + maxVisiblePages - 1);
+
+            if (endPage - startPage < maxVisiblePages - 1) {
+                startPage = Math.max(1, endPage - maxVisiblePages + 1);
+            }
+
+            if (startPage > 1) {
+                paginationHTML += `<button class="page-number" onclick="changePage(1)">1</button>`;
+                if (startPage > 2) {
+                    paginationHTML += `<span class="page-ellipsis">...</span>`;
+                }
+            }
+
+            for (let i = startPage; i <= endPage; i++) {
+                paginationHTML += `
+                    <button class="page-number ${i === page ? 'active' : ''}" 
+                            onclick="changePage(${i})">${i}</button>
+                `;
+            }
+
+            if (endPage < totalPages) {
+                if (endPage < totalPages - 1) {
+                    paginationHTML += `<span class="page-ellipsis">...</span>`;
+                }
+                paginationHTML += `<button class="page-number" onclick="changePage(${totalPages})">${totalPages}</button>`;
+            }
+
+            paginationHTML += `
+                        </div>
+                        <button class="pagination-btn ${page === totalPages ? 'disabled' : ''}" 
+                                onclick="changePage(${page + 1})" 
+                                ${page === totalPages ? 'disabled' : ''}>
+                            Next <i class="bi bi-chevron-right"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            return paginationHTML;
+        }
+
+        function changePage(newPage) {
+            currentPage = newPage;
+            const searchTerm = document.getElementById('searchProduct').value.toLowerCase();
+            const category = document.getElementById('filterCategory').value;
+            const stockFilter = document.getElementById('filterStock').value;
+
+            let filtered = allProducts.filter(product => {
+                const matchesSearch = product.name.toLowerCase().includes(searchTerm);
+                const matchesCategory = !category || product.category === category;
+                
+                let matchesStock = true;
+                if (stockFilter) {
+                    const totalStock = product.variants.reduce((sum, v) => sum + v.stock_quantity, 0);
+                    const hasLowStock = product.variants.some(v => v.stock_quantity > 0 && v.stock_quantity <= v.low_stock_threshold);
+                    
+                    if (stockFilter === 'out') {
+                        matchesStock = totalStock === 0;
+                    } else if (stockFilter === 'low') {
+                        matchesStock = hasLowStock;
+                    } else if (stockFilter === 'available') {
+                        matchesStock = totalStock > 0;
+                    }
+                }
+
+                return matchesSearch && matchesCategory && matchesStock;
+            });
+
+            displayProducts(filtered);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function openVariantModal(productId) {
+            currentProductId = productId;
+            const product = allProducts.find(p => p.id === productId);
+            
+            if (!product) {
+                showAlert('error', 'Product not found');
+                return;
+            }
+
+            // Set modal title and category
+            document.getElementById('modalProductName').textContent = product.name;
+            document.getElementById('modalProductCategory').innerHTML = `<span class="product-category"><i class="bi bi-tag"></i> ${product.category}</span>`;
+
+            const colors = product.colors || [];
+            const sizes = product.sizes || [];
+
+            // Populate color and size selects for bulk update
+            const colorSelect = document.getElementById('bulkColorSelect');
+            const sizeSelect = document.getElementById('bulkSizeSelect');
+            
+            colorSelect.innerHTML = '<option value="">Select a color</option>' + 
+                colors.map(c => `<option value="${c}">${c}</option>`).join('');
+            
+            sizeSelect.innerHTML = '<option value="">Select a size</option>' + 
+                sizes.map(s => `<option value="${s}">${s}</option>`).join('');
+
+            // Build variants table
+            const tbody = document.getElementById('modalVariantsBody');
+            tbody.innerHTML = '';
+
+            if (colors.length > 0 && sizes.length > 0) {
+                colors.forEach(color => {
+                    sizes.forEach(size => {
+                        const variant = product.variants.find(v => v.color === color && v.size === size) || {
+                            stock_quantity: 0,
+                            low_stock_threshold: 5
+                        };
+                        
+                        const stockStatus = getStockStatus(variant.stock_quantity, variant.low_stock_threshold);
+                        
+                        const row = document.createElement('tr');
+                        row.innerHTML = `
+                            <td><strong>${color}</strong></td>
+                            <td>${size}</td>
+                            <td>
+                                <input type="number" 
+                                       class="stock-input variant-stock-input" 
+                                       value="${variant.stock_quantity}" 
+                                       min="0"
+                                       data-color="${color}"
+                                       data-size="${size}"
+                                       onchange="updateStockStatus(this)">
+                            </td>
+                            <td>
+                                <span class="stock-badge ${stockStatus.class}">
+                                    <i class="bi bi-${stockStatus.class === 'out' ? 'x-circle' : stockStatus.class === 'low' ? 'exclamation-triangle' : 'check-circle'}"></i>
+                                    ${stockStatus.text}
+                                </span>
+                            </td>
+                        `;
+                        tbody.appendChild(row);
+                    });
+                });
+            }
+
+            // Reset bulk update fields
+            document.getElementById('bulkStockValue').value = '';
+            document.getElementById('bulkColorSelection').style.display = 'none';
+            document.getElementById('bulkSizeSelection').style.display = 'none';
+
+            // Show modal
+            document.getElementById('variantModal').style.display = 'block';
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeVariantModal() {
+            document.getElementById('variantModal').style.display = 'none';
+            document.body.style.overflow = '';
+            currentProductId = null;
+        }
+
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            const modal = document.getElementById('variantModal');
+            if (event.target === modal) {
+                closeVariantModal();
+            }
+        }
+
+        // Bulk Update Functions
+        function applyBulkUpdate(type) {
+            const bulkValue = document.getElementById('bulkStockValue').value;
+            
+            if (!bulkValue || bulkValue < 0) {
+                showAlert('error', 'Please enter a valid stock quantity');
+                return;
+            }
+
+            // Hide all selection dropdowns first
+            document.getElementById('bulkColorSelection').style.display = 'none';
+            document.getElementById('bulkSizeSelection').style.display = 'none';
+
+            if (type === 'all') {
+                // Apply to all variants
+                const inputs = document.querySelectorAll('.variant-stock-input');
+                inputs.forEach(input => {
+                    input.value = bulkValue;
+                    updateStockStatus(input);
+                });
+                showAlert('success', `Stock quantity set to ${bulkValue} for all variants`);
+            } else if (type === 'color') {
+                // Show color selection
+                document.getElementById('bulkColorSelection').style.display = 'flex';
+            } else if (type === 'size') {
+                // Show size selection
+                document.getElementById('bulkSizeSelection').style.display = 'flex';
+            }
+        }
+
+        function applyColorBulk() {
+            const bulkValue = document.getElementById('bulkStockValue').value;
+            const selectedColor = document.getElementById('bulkColorSelect').value;
+            
+            if (!selectedColor) {
+                showAlert('error', 'Please select a color');
+                return;
+            }
+
+            const inputs = document.querySelectorAll(`.variant-stock-input[data-color="${selectedColor}"]`);
+            inputs.forEach(input => {
+                input.value = bulkValue;
+                updateStockStatus(input);
+            });
+            
+            document.getElementById('bulkColorSelection').style.display = 'none';
+            showAlert('success', `Stock quantity set to ${bulkValue} for all ${selectedColor} variants`);
+        }
+
+        function applySizeBulk() {
+            const bulkValue = document.getElementById('bulkStockValue').value;
+            const selectedSize = document.getElementById('bulkSizeSelect').value;
+            
+            if (!selectedSize) {
+                showAlert('error', 'Please select a size');
+                return;
+            }
+
+            const inputs = document.querySelectorAll(`.variant-stock-input[data-size="${selectedSize}"]`);
+            inputs.forEach(input => {
+                input.value = bulkValue;
+                updateStockStatus(input);
+            });
+            
+            document.getElementById('bulkSizeSelection').style.display = 'none';
+            showAlert('success', `Stock quantity set to ${bulkValue} for all size ${selectedSize} variants`);
+        }
+
+        function updateStockStatus(input) {
+            const row = input.closest('tr');
+            const statusCell = row.querySelector('.stock-badge');
+            const quantity = parseInt(input.value) || 0;
+            const threshold = 5; // Default threshold
+            
+            const stockStatus = getStockStatus(quantity, threshold);
+            
+            statusCell.className = `stock-badge ${stockStatus.class}`;
+            statusCell.innerHTML = `
+                <i class="bi bi-${stockStatus.class === 'out' ? 'x-circle' : stockStatus.class === 'low' ? 'exclamation-triangle' : 'check-circle'}"></i>
+                ${stockStatus.text}
+            `;
+        }
+
+        function getStockStatus(quantity, threshold) {
+            if (quantity === 0) {
+                return { class: 'out', text: 'Out of Stock' };
+            } else if (quantity <= threshold) {
+                return { class: 'low', text: 'Low Stock' };
+            } else if (quantity <= threshold * 2) {
+                return { class: 'medium', text: 'Medium' };
+            } else {
+                return { class: 'high', text: 'In Stock' };
+            }
+        }
+
+        // Save button handler
+        document.getElementById('saveVariantsBtn').addEventListener('click', function() {
+            if (!currentProductId) {
+                console.error('No product ID set');
+                showAlert('error', 'No product selected');
+                return;
+            }
+
+            const inputs = document.querySelectorAll('#modalVariantsBody input[type="number"]');
+            const variants = [];
+
+            inputs.forEach(input => {
+                variants.push({
+                    color: input.dataset.color,
+                    size: input.dataset.size,
+                    stock_quantity: parseInt(input.value) || 0
+                });
+            });
+
+            console.log('Saving variants for product:', currentProductId);
+            console.log('Variants data:', variants);
+
+            const button = this;
+            button.disabled = true;
+            button.textContent = 'Saving...';
+
+            fetch('/api/seller/update-variants', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    product_id: currentProductId,
+                    variants: variants
+                })
+            })
+            .then(response => {
+                console.log('Response status:', response.status);
+                return response.json();
+            })
+            .then(data => {
+                console.log('Response data:', data);
+                if (data.success) {
+                    closeVariantModal();
+                    showSuccessModal();
+                    loadProducts(); // Reload to show updated status
+                } else {
+                    showAlert('error', data.error || 'Failed to update variants');
+                }
+            })
+            .catch(error => {
+                console.error('Error saving variants:', error);
+                showAlert('error', 'Failed to update variants: ' + error.message);
+            })
+            .finally(() => {
+                button.disabled = false;
+                button.textContent = 'Save Changes';
+            });
+        });
+
+
+        // Filter and sort functionality
+        document.getElementById('searchProduct').addEventListener('input', filterProducts);
+        document.getElementById('filterCategory').addEventListener('change', filterProducts);
+        document.getElementById('filterStock').addEventListener('change', filterProducts);
+        document.getElementById('sortBy').addEventListener('change', filterProducts);
+
+        function filterProducts() {
+            currentPage = 1; // Reset to first page when filtering
+            const searchTerm = document.getElementById('searchProduct').value.toLowerCase();
+            const category = document.getElementById('filterCategory').value;
+            const stockFilter = document.getElementById('filterStock').value;
+            const sortBy = document.getElementById('sortBy').value;
+
+            let filtered = allProducts.filter(product => {
+                const matchesSearch = product.name.toLowerCase().includes(searchTerm);
+                const matchesCategory = !category || product.category === category;
+                
+                let matchesStock = true;
+                if (stockFilter) {
+                    const totalStock = product.variants.reduce((sum, v) => sum + v.stock_quantity, 0);
+                    const hasLowStock = product.variants.some(v => v.stock_quantity > 0 && v.stock_quantity <= v.low_stock_threshold);
+                    
+                    if (stockFilter === 'out') {
+                        matchesStock = totalStock === 0;
+                    } else if (stockFilter === 'low') {
+                        matchesStock = hasLowStock;
+                    } else if (stockFilter === 'available') {
+                        matchesStock = totalStock > 0;
+                    }
+                }
+
+                return matchesSearch && matchesCategory && matchesStock;
+            });
+
+            // Apply sorting
+            filtered = sortProducts(filtered, sortBy);
+
+            displayProducts(filtered);
+        }
+
+        // Success Modal Functions
+        function showSuccessModal() {
+            const modal = document.getElementById('successModal');
+            modal.classList.add('show');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeSuccessModal() {
+            const modal = document.getElementById('successModal');
+            modal.classList.remove('show');
+            document.body.style.overflow = '';
+        }
+
+        // Close success modal when clicking outside
+        document.getElementById('successModal').addEventListener('click', function(event) {
+            if (event.target === this) {
+                closeSuccessModal();
+            }
+        });
+    </script>
+</body>
+</html>

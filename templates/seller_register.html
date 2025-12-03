@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Become a Seller</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/register.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/seller_register.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+</head>
+
+<body>
+    <div class="seller-register-container">
+        <div class="seller-header">
+            <div class="header-content">
+                <a href="/" class="back-link">
+                    <i class="fas fa-arrow-left"></i>
+                    <span>Back to Homepage</span>
+                </a>
+                <div class="seller-badge">
+                    <i class="fas fa-store"></i>
+                    <span>Become a Seller</span>
+                </div>
+                <h1>Start Your Premium Fashion Business</h1>
+                <p>Join our exclusive network of premium fashion sellers and reach discerning customers worldwide with
+                    our professional marketplace platform.</p>
+            </div>
+        </div>
+
+        <div class="seller-content">
+            <div class="seller-benefits">
+                <h2>Why Choose MStyle?</h2>
+
+                <div class="benefit-item">
+                    <div class="benefit-icon">
+                        <i class="fas fa-chart-line"></i>
+                    </div>
+                    <div class="benefit-content">
+                        <h3>Growth Analytics</h3>
+                        <p>Access detailed sales reports and customer insights to optimize your business performance.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="benefit-item">
+                    <div class="benefit-icon">
+                        <i class="fas fa-users"></i>
+                    </div>
+                    <div class="benefit-content">
+                        <h3>Premium Customers</h3>
+                        <p>Connect with quality-conscious customers who value premium fashion and are willing to pay for
+                            quality.</p>
+                    </div>
+                </div>
+
+                <div class="benefit-item">
+                    <div class="benefit-icon">
+                        <i class="fas fa-handshake"></i>
+                    </div>
+                    <div class="benefit-content">
+                        <h3>Business Support</h3>
+                        <p>Get dedicated support from our team to help you succeed in the premium fashion market.</p>
+                    </div>
+                </div>
+
+                <div class="benefit-item">
+                    <div class="benefit-icon">
+                        <i class="fas fa-shield-alt"></i>
+                    </div>
+                    <div class="benefit-content">
+                        <h3>Secure Platform</h3>
+                        <p>Safe and secure transactions with buyer protection and seller insurance coverage.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="auth-form">
+                <div class="logo-section">
+                    <img src="{{ url_for('static', filename='images/MStyle Logos/MStyle_logo1.png') }}"
+                        alt="Fastique Logo" class="logo-image">
+                </div>
+
+                <!-- Step 1: Email Input -->
+                <div id="step1" class="form-step active">
+                    <h3 class="form-title">Start Your Seller Journey</h3>
+                    <p class="form-subtitle">Enter your email to begin the seller registration process</p>
+
+                    <div class="input-group">
+                        <input type="email" id="email" name="email" required>
+                        <label for="email">Email Address</label>
+                    </div>
+
+                    <button type="button" class="auth-button" onclick="sendOTP()">Send OTP</button>
+
+                    <div class="auth-links">
+                        <p>Already have an account? <a href="/login">Login here</a></p>
+                    </div>
+                </div>
+
+                <!-- Step 2: OTP Verification -->
+                <div id="step2" class="form-step">
+                    <h3 class="form-title">Verify Your Email</h3>
+                    <p class="form-subtitle">We've sent a 6-digit code to <span id="email-display"></span></p>
+
+                    <div id="otp-form">
+                        <div class="otp-input">
+                            <input type="text" maxlength="1" pattern="\d" required>
+                            <input type="text" maxlength="1" pattern="\d" required>
+                            <input type="text" maxlength="1" pattern="\d" required>
+                            <input type="text" maxlength="1" pattern="\d" required>
+                            <input type="text" maxlength="1" pattern="\d" required>
+                            <input type="text" maxlength="1" pattern="\d" required>
+                        </div>
+                        <button type="button" class="auth-button" onclick="verifyOTP()">Verify & Continue</button>
+                    </div>
+
+                    <p class="resend-otp">
+                        Didn't receive the code? <a href="#" onclick="resendOTP()">Resend OTP</a>
+                    </p>
+                </div>
+
+                <!-- Step 3: Seller Registration Form -->
+                <form id="step3" action="/seller_register" method="POST" enctype="multipart/form-data"
+                    class="form-step">
+                    <h3 class="form-title">Complete Your Seller Application</h3>
+                    <p class="form-subtitle">Fill in your business details to complete registration</p>
+
+                    {% if error %}
+                    <div class="message error">{{ error }}</div>
+                    {% endif %}
+
+                    <input type="hidden" id="form-email" name="email">
+                    <input type="hidden" id="form-otp" name="otp">
+
+                    <div class="form-row">
+                        <div class="input-group">
+                            <input type="text" id="first_name" name="first_name" required>
+                            <label for="first_name">First Name</label>
+                        </div>
+
+                        <div class="input-group">
+                            <input type="text" id="last_name" name="last_name" required>
+                            <label for="last_name">Last Name</label>
+                        </div>
+                    </div>
+
+                    <div class="input-group">
+                        <input type="text" id="business_name" name="business_name" required>
+                        <label for="business_name">Business Name</label>
+                    </div>
+
+                    <div class="input-group phone-input">
+                        <span class="phone-prefix">+63</span>
+                        <input type="text" id="phone_number" name="phone_number" required pattern="\d{10}"
+                            maxlength="10">
+                        <label for="phone_number">Phone Number</label>
+                    </div>
+
+                    <div class="input-group">
+                        <input type="text" id="house_no_street" name="house_no_street" required>
+                        <label for="house_no_street">House No. & Street Name</label>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="input-group">
+                            <select id="region" name="region" required class="address-select"
+                                onchange="updateProvinces()">
+                                <option value="">Select Region</option>
+                            </select>
+                        </div>
+
+                        <div class="input-group">
+                            <select id="province" name="province" required class="address-select"
+                                onchange="updateMunicipalities()" disabled>
+                                <option value="">Select Province</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="input-group">
+                            <select id="municipality" name="municipality" required class="address-select"
+                                onchange="updateBarangays()" disabled>
+                                <option value="">Select Municipality/City</option>
+                            </select>
+                        </div>
+
+                        <div class="input-group">
+                            <select id="barangay" name="barangay" required class="address-select" disabled>
+                                <option value="">Select Barangay</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="input-group">
+                        <input type="text" id="zip_code" name="zip_code" required>
+                        <label for="zip_code">ZIP Code</label>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="input-group">
+                            <input type="password" id="password" name="password" required>
+                            <label for="password">Password</label>
+                        </div>
+
+                        <div class="input-group">
+                            <input type="password" id="confirm_password" name="confirm_password" required>
+                            <label for="confirm_password">Confirm Password</label>
+                        </div>
+                    </div>
+
+                    <div class="input-group">
+                        <select id="business_type" name="business_type" required onchange="toggleDocumentUploads()">
+                            <option value="">Select Business Type</option>
+                            <option value="individual">Individual Seller</option>
+                            <option value="business">Business Seller</option>
+                        </select>
+                    </div>
+
+                    <!-- Individual Seller Documents -->
+                    <div id="individual-documents" class="document-upload-section" style="display: none;">
+                        <h3>Individual Seller Documents</h3>
+                        <div class="document-group">
+                            <label for="valid_id">Upload Valid Government ID</label>
+                            <input type="file" name="valid_id" id="valid_id" accept="image/*,.jpg,.jpeg,.png" required>
+                            <small>Please upload a clear photo of your valid ID (Driver's License,
+                                Passport, UMID, etc.)</small>
+                        </div>
+                    </div>
+
+                    <!-- Business Seller Documents -->
+                    <div id="business-documents" class="document-upload-section" style="display: none;">
+                        <h3>Business Seller Documents</h3>
+                        <div class="document-group">
+                            <label for="dti">DTI Certificate</label>
+                            <input type="file" name="dti" id="dti" accept="image/*,.jpg,.jpeg,.png" required>
+                            <small>Please upload your Department of Trade and Industry Certificate</small>
+                        </div>
+
+                        <div class="document-group">
+                            <label for="bir">BIR Certificate</label>
+                            <input type="file" name="bir" id="bir" accept="image/*,.jpg,.jpeg,.png" required>
+                            <small>Please upload your Bureau of Internal Revenue Certificate</small>
+                        </div>
+
+                        <div class="document-group">
+                            <label for="business_permit">Business Permit</label>
+                            <input type="file" name="business_permit" id="business_permit"
+                                accept="image/*,.jpg,.jpeg,.png" required>
+                            <small>Please upload your Business Permit from your local government</small>
+                        </div>
+
+                        <div class="document-group">
+                            <label for="valid_id_business">Valid Government ID</label>
+                            <input type="file" name="valid_id_business" id="valid_id_business"
+                                accept="image/*,.jpg,.jpeg,.png" required>
+                            <small>Please upload a clear photo of your valid ID (Driver's License,
+                                Passport, UMID, etc.)</small>
+                        </div>
+                    </div>
+
+                    <!-- Terms and Conditions Agreement -->
+                    <div class="terms-agreement">
+                        <div class="checkbox-container">
+                            <input type="checkbox" id="terms_agreement" name="terms_agreement" required>
+                            <label for="terms_agreement" class="checkbox-label">
+                                <span class="checkmark"></span>
+                                <span class="checkbox-text">
+                                    I agree to the <a href="/terms_conditions" target="_blank" class="terms-link">Terms
+                                        and Conditions</a>
+                                    and <a href="/privacy_policy" target="_blank" class="terms-link">Privacy Policy</a>
+                                </span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="auth-button">Submit Application</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <script>
+        // Global variables
+        let userEmail = '';
+        let otpVerified = false;
+
+        // DOM elements
+        const step1 = document.getElementById('step1');
+        const step2 = document.getElementById('step2');
+        const step3 = document.getElementById('step3');
+        const emailInput = document.getElementById('email');
+        const emailDisplay = document.getElementById('email-display');
+        const formEmail = document.getElementById('form-email');
+        const formOtp = document.getElementById('form-otp');
+        const otpInputs = document.querySelectorAll('#otp-form input');
+
+        // Handle OTP input navigation
+        otpInputs.forEach((input, index) => {
+            input.addEventListener('input', (e) => {
+                if (e.target.value.length === 1 && index < otpInputs.length - 1) {
+                    otpInputs[index + 1].focus();
+                }
+            });
+
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Backspace' && !e.target.value && index > 0) {
+                    otpInputs[index - 1].focus();
+                }
+            });
+        });
+
+        // Change step function
+        function changeStep(step) {
+            document.querySelectorAll('.form-step').forEach(step => {
+                step.classList.remove('active');
+            });
+
+            if (step === 1) {
+                step1.classList.add('active');
+            } else if (step === 2) {
+                step2.classList.add('active');
+                emailDisplay.textContent = userEmail;
+            } else if (step === 3) {
+                step3.classList.add('active');
+                formEmail.value = userEmail;
+            }
+        }
+
+        // Send OTP function
+        async function sendOTP() {
+            const email = emailInput.value.trim();
+
+            if (!email) {
+                alert('Please enter your email address');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/send-otp', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ email })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    userEmail = email;
+                    changeStep(2);
+                } else {
+                    alert(data.message || 'Failed to send OTP. Please try again.');
+                }
+            } catch (error) {
+                console.error('Error sending OTP:', error);
+                alert('An error occurred while sending OTP. Please try again.');
+            }
+        }
+
+        // Verify OTP function
+        async function verifyOTP() {
+            const otp = Array.from(otpInputs).map(input => input.value).join('');
+
+            if (otp.length !== 6) {
+                alert('Please enter a valid 6-digit OTP');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/verify-otp', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        email: userEmail,
+                        otp: otp
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    formOtp.value = otp;
+                    otpVerified = true;
+                    changeStep(3);
+                    loadRegions(); // Load regions for address selection
+                } else {
+                    alert(data.message || 'Invalid OTP. Please try again.');
+                }
+            } catch (error) {
+                console.error('Error verifying OTP:', error);
+                alert('An error occurred while verifying OTP. Please try again.');
+            }
+        }
+
+        // Resend OTP function
+        function resendOTP() {
+            if (userEmail) {
+                sendOTP();
+                alert('A new OTP has been sent to your email.');
+            }
+        }
+
+        // Toggle document uploads based on business type
+        function toggleDocumentUploads() {
+            const businessType = document.getElementById('business_type').value;
+            const individualDocs = document.getElementById('individual-documents');
+            const businessDocs = document.getElementById('business-documents');
+
+            // Hide both sections first
+            individualDocs.style.display = 'none';
+            businessDocs.style.display = 'none';
+
+            // Remove required attributes from all file inputs
+            document.getElementById('valid_id').removeAttribute('required');
+            document.getElementById('dti').removeAttribute('required');
+            document.getElementById('bir').removeAttribute('required');
+            document.getElementById('business_permit').removeAttribute('required');
+            document.getElementById('valid_id_business').removeAttribute('required');
+
+            if (businessType === 'individual') {
+                individualDocs.style.display = 'block';
+                document.getElementById('valid_id').setAttribute('required', 'required');
+            } else if (businessType === 'business') {
+                businessDocs.style.display = 'block';
+                document.getElementById('dti').setAttribute('required', 'required');
+                document.getElementById('bir').setAttribute('required', 'required');
+                document.getElementById('business_permit').setAttribute('required', 'required');
+                document.getElementById('valid_id_business').setAttribute('required', 'required');
+            }
+        }
+
+        // Address handling
+        const PHILIPPINES_API = 'https://psgc.gitlab.io/api';
+        const addressCache = {
+            regions: [],
+            provinces: {},
+            municipalities: {},
+            barangays: {}
+        };
+
+        // Load all regions
+        async function loadRegions() {
+            try {
+                const response = await fetch(`${PHILIPPINES_API}/regions`);
+                const regions = await response.json();
+                addressCache.regions = regions;
+
+                const regionSelect = document.getElementById('region');
+                regionSelect.innerHTML = '<option value="">Select Region</option>';
+
+                regions.forEach(region => {
+                    const option = document.createElement('option');
+                    option.value = region.name;
+                    option.setAttribute('data-code', region.code);
+                    option.textContent = region.name;
+                    regionSelect.appendChild(option);
+                });
+
+                // Enable region select
+                regionSelect.disabled = false;
+            } catch (error) {
+                console.error('Error loading regions:', error);
+            }
+        }
+
+        // Update provinces based on selected region
+        async function updateProvinces() {
+            const regionSelect = document.getElementById('region');
+            const provinceSelect = document.getElementById('province');
+            const municipalitySelect = document.getElementById('municipality');
+            const barangaySelect = document.getElementById('barangay');
+
+            const regionCode = regionSelect.selectedOptions[0]?.getAttribute('data-code') || regionSelect.value;
+
+            // Reset dependent selects
+            provinceSelect.innerHTML = '<option value="">Select Province</option>';
+            municipalitySelect.innerHTML = '<option value="">Select Municipality/City</option>';
+            barangaySelect.innerHTML = '<option value="">Select Barangay</option>';
+
+            if (!regionCode) {
+                provinceSelect.disabled = true;
+                municipalitySelect.disabled = true;
+                barangaySelect.disabled = true;
+                return;
+            }
+
+            try {
+                let provinces = [];
+
+                if (addressCache.provinces[regionCode]) {
+                    provinces = addressCache.provinces[regionCode];
+                } else {
+                    const response = await fetch(`${PHILIPPINES_API}/regions/${regionCode}/provinces`);
+                    provinces = await response.json();
+                    addressCache.provinces[regionCode] = provinces;
+                }
+
+                provinces.forEach(province => {
+                    const option = document.createElement('option');
+                    option.value = province.name;
+                    option.setAttribute('data-code', province.code);
+                    option.textContent = province.name;
+                    provinceSelect.appendChild(option);
+                });
+
+                provinceSelect.disabled = false;
+                municipalitySelect.disabled = true;
+                barangaySelect.disabled = true;
+            } catch (error) {
+                console.error('Error loading provinces:', error);
+            }
+        }
+
+        // Update municipalities based on selected province
+        async function updateMunicipalities() {
+            const provinceSelect = document.getElementById('province');
+            const municipalitySelect = document.getElementById('municipality');
+            const barangaySelect = document.getElementById('barangay');
+
+            const provinceCode = provinceSelect.selectedOptions[0]?.getAttribute('data-code') || provinceSelect.value;
+
+            // Reset dependent selects
+            municipalitySelect.innerHTML = '<option value="">Select Municipality/City</option>';
+            barangaySelect.innerHTML = '<option value="">Select Barangay</option>';
+
+            if (!provinceCode) {
+                municipalitySelect.disabled = true;
+                barangaySelect.disabled = true;
+                return;
+            }
+
+            try {
+                let municipalities = [];
+
+                if (addressCache.municipalities[provinceCode]) {
+                    municipalities = addressCache.municipalities[provinceCode];
+                } else {
+                    const response = await fetch(`${PHILIPPINES_API}/provinces/${provinceCode}/cities-municipalities`);
+                    municipalities = await response.json();
+                    addressCache.municipalities[provinceCode] = municipalities;
+                }
+
+                municipalities.forEach(municipality => {
+                    const option = document.createElement('option');
+                    option.value = municipality.name;
+                    option.setAttribute('data-code', municipality.code);
+                    option.textContent = municipality.name;
+                    municipalitySelect.appendChild(option);
+                });
+
+                municipalitySelect.disabled = false;
+                barangaySelect.disabled = true;
+            } catch (error) {
+                console.error('Error loading municipalities:', error);
+            }
+        }
+
+        // Update barangays based on selected municipality
+        async function updateBarangays() {
+            const municipalitySelect = document.getElementById('municipality');
+            const barangaySelect = document.getElementById('barangay');
+
+            const municipalityCode = municipalitySelect.selectedOptions[0]?.getAttribute('data-code') || municipalitySelect.value;
+
+            // Reset barangay select
+            barangaySelect.innerHTML = '<option value="">Select Barangay</option>';
+
+            if (!municipalityCode) {
+                barangaySelect.disabled = true;
+                return;
+            }
+
+            try {
+                let barangays = [];
+
+                if (addressCache.barangays[municipalityCode]) {
+                    barangays = addressCache.barangays[municipalityCode];
+                } else {
+                    const response = await fetch(`${PHILIPPINES_API}/cities-municipalities/${municipalityCode}/barangays`);
+                    barangays = await response.json();
+                    addressCache.barangays[municipalityCode] = barangays;
+                }
+
+                barangays.forEach(barangay => {
+                    const option = document.createElement('option');
+                    option.value = barangay.name;
+                    option.setAttribute('data-code', barangay.code);
+                    option.textContent = barangay.name;
+                    barangaySelect.appendChild(option);
+                });
+
+                barangaySelect.disabled = false;
+            } catch (error) {
+                console.error('Error loading barangays:', error);
+            }
+        }
+
+        // Password validation
+        function validatePasswords() {
+            const password = document.getElementById('password').value;
+            const confirmPassword = document.getElementById('confirm_password').value;
+
+            if (password !== confirmPassword) {
+                alert('Passwords do not match. Please try again.');
+                return false;
+            }
+
+            if (password.length < 6) {
+                alert('Password must be at least 6 characters long.');
+                return false;
+            }
+
+            return true;
+        }
+
+        // Form submission validation
+        function validateForm() {
+            if (!validatePasswords()) {
+                return false;
+            }
+
+            // Check if terms and conditions is agreed
+            const termsAgreement = document.getElementById('terms_agreement');
+            if (!termsAgreement.checked) {
+                alert('Please agree to the Terms and Conditions and Privacy Policy to continue.');
+                return false;
+            }
+
+            // Check if business type is selected
+            const businessType = document.getElementById('business_type').value;
+            if (!businessType) {
+                alert('Please select a business type.');
+                return false;
+            }
+
+            // Check required documents based on business type
+            if (businessType === 'individual') {
+                const validId = document.getElementById('valid_id');
+                if (!validId.files || validId.files.length === 0) {
+                    alert('Please upload a valid ID for individual sellers.');
+                    return false;
+                }
+            } else if (businessType === 'business') {
+                const dti = document.getElementById('dti');
+                const bir = document.getElementById('bir');
+                const businessPermit = document.getElementById('business_permit');
+                const validIdBusiness = document.getElementById('valid_id_business');
+
+                if (!dti.files || dti.files.length === 0) {
+                    alert('Please upload a DTI Certificate for business sellers.');
+                    return false;
+                }
+                if (!bir.files || bir.files.length === 0) {
+                    alert('Please upload a BIR Certificate for business sellers.');
+                    return false;
+                }
+                if (!businessPermit.files || businessPermit.files.length === 0) {
+                    alert('Please upload a Business Permit for business sellers.');
+                    return false;
+                }
+                if (!validIdBusiness.files || validIdBusiness.files.length === 0) {
+                    alert('Please upload a Valid ID for business sellers.');
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        // Initialize form
+        document.addEventListener('DOMContentLoaded', function () {
+            // Add form validation on submit
+            const form = document.getElementById('step3');
+            if (form) {
+                form.addEventListener('submit', function (e) {
+                    if (!validateForm()) {
+                        e.preventDefault();
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+
+</html>

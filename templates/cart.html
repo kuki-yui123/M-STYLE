@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shopping Cart</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/header.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/cart.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.2/font/bootstrap-icons.min.css">
+    <script src="{{ url_for('static', filename='js/logout.js') }}"></script>
+</head>
+
+<body>
+    {% include 'buyer_header.html' %}
+
+    <div class="cart-container">
+        <div class="cart-header">
+            <div class="profile-avatar">
+                <i class="bi bi-cart3"></i>
+            </div>
+            <h1>Shopping Cart</h1>
+            <p>Review and manage your items</p>
+        </div>
+
+        <div class="cart-content">
+            {% if cart_items and cart_items|length > 0 %}
+            <div class="cart-items">
+                <div class="cart-controls">
+                    <label class="select-all">
+                        <input type="checkbox" id="select-all-checkbox" onchange="toggleAllItems()">
+                        <span>Select All Items ({{ cart_items|length }})</span>
+                    </label>
+                    <button class="btn delete-selected-btn" onclick="deleteSelectedItems()"
+                        aria-label="Delete selected items" title="Delete selected items">
+                        <i class="bi bi-trash"></i>
+                        <span>Delete Selected</span>
+                    </button>
+                </div>
+
+                {% for item in cart_items %}
+                <div class="cart-item">
+                    <div class="item-checkbox-container">
+                        <input type="checkbox" class="item-checkbox" data-price="{{ item.price }}"
+                            data-id="{{ item.id }}">
+                    </div>
+                    <div class="item-content">
+                        {% if item.first_image %}
+                        <img src="{{ url_for('static', filename='images/uploads/' + item.first_image) }}"
+                            alt="{{ item.name }}" class="item-image" id="item-image-{{ item.id }}"
+                            data-all-images="{{ item.all_images or '' }}"
+                            data-selected-color="{{ item.variations or '' }}">
+                        {% else %}
+                        <div class="item-image-placeholder" id="item-image-{{ item.id }}">
+                            <i class="bi bi-image"></i>
+                            <span>No Image</span>
+                        </div>
+                        {% endif %}
+                        <div class="item-details">
+                            <h3 class="item-name">{{ item.name }}</h3>
+                            <p class="item-price">₱{{ "%.2f"|format(item.price) }}</p>
+                            {% if item.variations or item.size %}
+                            <div class="item-specifications">
+                                {% if item.variations %}
+                                <span class="item-color clickable-spec"
+                                    onclick="changeColor('{{ item.id }}', '{{ item.variations }}')">
+                                    <i class="bi bi-palette"></i>
+                                    Color: {{ item.variations }}
+                                    <i class="bi bi-pencil-square edit-icon"></i>
+                                </span>
+                                {% endif %}
+                                {% if item.size %}
+                                <span class="item-size clickable-spec"
+                                    onclick="changeSize('{{ item.id }}', '{{ item.size }}')">
+                                    <i class="bi bi-rulers"></i>
+                                    Size: {{ item.size }}
+                                    <i class="bi bi-pencil-square edit-icon"></i>
+                                </span>
+                                {% endif %}
+                            </div>
+                            {% endif %}
+                            <div class="quantity-controls">
+                                <button class="quantity-btn"
+                                    onclick="updateQuantity('{{ item.id }}', 'decrease')">-</button>
+                                <input type="number" class="quantity-input" value="{{ item.quantity }}" min="1"
+                                    onchange="updateQuantity('{{ item.id }}', 'input', this.value)">
+                                <button class="quantity-btn"
+                                    onclick="updateQuantity('{{ item.id }}', 'increase')">+</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-cart-message">
+                <div class="empty-cart-icon">
+                    <i class="bi bi-cart-x"></i>
+                </div>
+                <h2>Your cart is empty</h2>
+                <p>Looks like you haven't added any items to your cart yet.</p>
+                <a href="{{ url_for('homepage') }}" class="btn continue-shopping-btn">
+                    <i class="bi bi-arrow-left"></i> Continue Shopping
+                </a>
+            </div>
+            {% endif %}
+
+            <div class="cart-summary">
+                <div class="summary-header">Order Summary</div>
+                <div class="summary-row">
+                    <span>Total Items:</span>
+                    <span id="total-items">0</span>
+                </div>
+                <div class="summary-row total">
+                    <span>Total Amount:</span>
+                    <span id="total-amount">₱0.00</span>
+                </div>
+                <div class="cart-actions">
+                    <button class="btn checkout-btn" onclick="checkoutSelectedItems()">
+                        Proceed to Checkout
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function toggleAllItems() {
+            const selectAllCheckbox = document.getElementById('select-all-checkbox');
+            const itemCheckboxes = document.querySelectorAll('.item-checkbox');
+
+            itemCheckboxes.forEach(checkbox => {
+                checkbox.checked = selectAllCheckbox.checked;
+            });
+
+            updateSummary();
+        }
+
+        function updateSummary() {
+            const checkedItems = document.querySelectorAll('.item-checkbox:checked');
+            const totalItemsElement = document.getElementById('total-items');
+            const totalAmountElement = document.getElementById('total-amount');
+
+            let totalItems = 0;
+            let totalAmount = 0;
+
+            checkedItems.forEach(checkbox => {
+                const itemContainer = checkbox.closest('.cart-item');
+                const price = parseFloat(checkbox.dataset.price);
+                const quantity = parseInt(itemContainer.querySelector('.quantity-input').value);
+
+                totalItems += quantity;
+                totalAmount += price * quantity;
+            });
+
+            totalItemsElement.textContent = totalItems;
+            totalAmountElement.textContent = '₱' + totalAmount.toFixed(2);
+        }
+
+        function updateQuantity(itemId, action, value = null) {
+            const itemContainer = document.querySelector(`.item-checkbox[data-id="${itemId}"]`).closest('.cart-item');
+            const quantityInput = itemContainer.querySelector('.quantity-input');
+            let currentQuantity = parseInt(quantityInput.value);
+
+            if (action === 'increase') {
+                currentQuantity++;
+            } else if (action === 'decrease') {
+                if (currentQuantity > 1) {
+                    currentQuantity--;
+                }
+            } else if (action === 'input') {
+                currentQuantity = parseInt(value);
+                if (currentQuantity < 1) {
+                    currentQuantity = 1;
+                }
+            }
+
+            quantityInput.value = currentQuantity;
+
+            // Update the summary whenever quantity changes
+            if (itemContainer.querySelector('.item-checkbox').checked) {
+                updateSummary();
+            }
+
+            // Add loading state
+            quantityInput.disabled = true;
+
+            // Send update to server
+            fetch(`/update_cart_quantity/${itemId}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    quantity: currentQuantity
+                })
+            })
+                .then(response => response.json())
+                .then(data => {
+                    if (!data.success) {
+                        console.error('Failed to update quantity:', data.error);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error updating quantity:', error);
+                })
+                .finally(() => {
+                    quantityInput.disabled = false;
+                });
+        }
+
+
+
+        function checkoutSelectedItems() {
+            const selectedItems = document.querySelectorAll('.item-checkbox:checked');
+            if (selectedItems.length === 0) {
+                alert('Please select at least one item to checkout');
+                return;
+            }
+
+            const selectedIds = Array.from(selectedItems).map(checkbox => checkbox.dataset.id);
+
+            fetch('/checkout_route', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    selected_ids: selectedIds
+                })
+            })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        window.location.href = '/checkout';
+                    } else {
+                        alert(data.error || 'Error processing checkout');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Error processing checkout');
+                });
+        }
+
+        function deleteSelectedItems() {
+            const selectedItems = document.querySelectorAll('.item-checkbox:checked');
+            if (selectedItems.length === 0) {
+                alert('Please select items to delete');
+                return;
+            }
+
+            if (!confirm('Are you sure you want to delete the selected items?')) {
+                return;
+            }
+
+            const selectedIds = Array.from(selectedItems).map(checkbox => checkbox.dataset.id);
+
+            fetch('/cart/delete_selected', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    ids: selectedIds
+                })
+            })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        // Remove deleted items from the DOM
+                        selectedItems.forEach(checkbox => {
+                            checkbox.closest('.cart-item').remove();
+                        });
+                        // Update the summary
+                        updateSummary();
+                        // Uncheck "select all" checkbox
+                        document.getElementById('select-all-checkbox').checked = false;
+                    } else {
+                        alert(data.error || 'Error deleting items');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Error deleting items');
+                });
+        }
+
+        // Function to set appropriate product images based on selected color
+        function setProductImages() {
+            console.log('Setting product images based on selected colors...');
+            let processedCount = 0;
+            const totalImages = document.querySelectorAll('.item-image[data-all-images]').length;
+
+            document.querySelectorAll('.item-image[data-all-images]').forEach(function (img) {
+                const allImages = img.getAttribute('data-all-images');
+                const selectedColor = img.getAttribute('data-selected-color');
+
+                console.log('Processing image for color matching:', {
+                    allImages: allImages,
+                    selectedColor: selectedColor,
+                    currentSrc: img.src
+                });
+
+                if (allImages && selectedColor) {
+                    const images = allImages.split(',').map(img => img.trim()).filter(img => img);
+                    const colorName = selectedColor.toLowerCase().trim();
+                    const colorVariations = [
+                        colorName,
+                        colorName.replace(' ', '_'),
+                        colorName.replace(' ', '-'),
+                        colorName.replace(/\s+/g, '')
+                    ];
+
+                    // Try to find an image that might correspond to the selected color
+                    let bestImageIndex = 0;
+
+                    // Look for image names that might contain the color name
+                    for (let i = 0; i < images.length; i++) {
+                        const imageName = images[i].toLowerCase();
+                        for (let variation of colorVariations) {
+                            if (imageName.includes(variation)) {
+                                bestImageIndex = i;
+                                console.log(`Found matching image for color ${selectedColor}: ${images[i]}`);
+                                break;
+                            }
+                        }
+                        if (bestImageIndex > 0) break;
+                    }
+
+                    // Update the image if we found a better match or if it's different from current
+                    const selectedImage = images[bestImageIndex];
+                    const expectedSrc = "{{ url_for('static', filename='images/uploads/') }}" + selectedImage;
+
+                    if (selectedImage && !img.src.endsWith(selectedImage)) {
+                        console.log(`Updating image from ${img.src} to ${expectedSrc}`);
+
+                        // Add error handling for image loading
+                        const tempImg = new Image();
+                        tempImg.onload = function () {
+                            // Add a smooth transition effect
+                            img.style.transition = 'all 0.3s ease';
+                            img.style.opacity = '0.7';
+
+                            setTimeout(() => {
+                                img.src = expectedSrc;
+                                // Add a subtle indicator that this image matches the selected color
+                                img.style.border = '2px solid var(--secondary-color, #d4af37)';
+                                img.style.borderRadius = '8px';
+                                img.title = `${selectedColor} variant`;
+                                img.style.opacity = '1';
+                                console.log(`✅ Successfully updated to color-specific image: ${selectedImage}`);
+                            }, 150);
+                        };
+                        tempImg.onerror = function () {
+                            console.warn(`Failed to load color-specific image: ${expectedSrc}`);
+                            // Keep the current image if the color-specific one fails to load
+                        };
+                        tempImg.src = expectedSrc;
+                    }
+                }
+
+                processedCount++;
+                if (processedCount === totalImages) {
+                    console.log(`Finished processing ${totalImages} product images for color matching`);
+                }
+            });
+        }
+    </script>
+
+    <!-- Color/Size Change Modal -->
+    <div id="changeSpecModal" class="spec-modal">
+        <div class="spec-modal-content">
+            <div class="spec-modal-header">
+                <h3 id="specModalTitle">Change Specification</h3>
+                <span class="spec-close" onclick="closeSpecModal()">&times;</span>
+            </div>
+            <div class="spec-modal-body">
+                <div id="colorOptions" class="spec-options" style="display: none;">
+                    <h4>Select Color:</h4>
+                    <div class="color-grid">
+                        <!-- Color options will be dynamically generated from product variations -->
+                    </div>
+                </div>
+                <div id="sizeOptions" class="spec-options" style="display: none;">
+                    <h4>Select Size:</h4>
+                    <div class="size-grid">
+                        <!-- Sizes will be dynamically generated based on product sizes -->
+                    </div>
+                </div>
+            </div>
+            <div class="spec-modal-footer">
+                <button class="btn-cancel" onclick="closeSpecModal()">Cancel</button>
+                <button class="btn-save" onclick="saveSpecChange()">Save Changes</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentEditingItem = null;
+        let currentEditingType = null;
+        let selectedNewValue = null;
+
+        function changeColor(itemId, currentColor) {
+            currentEditingItem = itemId;
+            currentEditingType = 'color';
+            selectedNewValue = null;
+
+            document.getElementById('specModalTitle').textContent = 'Change Color';
+            document.getElementById('colorOptions').style.display = 'block';
+            document.getElementById('sizeOptions').style.display = 'none';
+            document.getElementById('changeSpecModal').style.display = 'block';
+            document.body.style.overflow = 'hidden';
+
+            // Show loading state
+            const colorGrid = document.querySelector('.color-grid');
+            colorGrid.innerHTML = '<p style="text-align: center; padding: 1rem;"><i class="bi bi-arrow-clockwise" style="animation: spin 1s linear infinite;"></i> Loading colors...</p>';
+
+            // Fetch actual product variations from database
+            console.log('Fetching variations for item ID:', itemId);
+            fetch(`/cart/get_product_variations/${itemId}`)
+                .then(response => {
+                    console.log('Response status:', response.status);
+                    return response.json();
+                })
+                .then(data => {
+                    console.log('Response data:', data);
+                    if (data.success) {
+                        generateColorOptions(data.variations, currentColor);
+                    } else {
+                        console.error('Error from server:', data.error);
+                        alert(data.error || 'Failed to load color options');
+                        closeSpecModal();
+                    }
+                })
+                .catch(error => {
+                    console.error('Fetch error:', error);
+                    alert('Failed to load color options');
+                    closeSpecModal();
+                });
+        }
+
+        function generateColorOptions(variations, currentColor) {
+            const colorGrid = document.querySelector('.color-grid');
+            colorGrid.innerHTML = ''; // Clear existing options
+
+            if (!variations || variations.length === 0) {
+                colorGrid.innerHTML = '<p style="text-align: center; color: #666; padding: 1rem;">No color variations available for this product.</p>';
+                return;
+            }
+
+            // Add scrollable class if there are many colors
+            if (variations.length > 8) {
+                colorGrid.classList.add('scrollable');
+            } else {
+                colorGrid.classList.remove('scrollable');
+            }
+
+            // Get product images for this item
+            fetch(`/cart/get_product_images/${currentEditingItem}`)
+                .then(response => response.json())
+                .then(data => {
+                    const productImages = data.success ? data.images : [];
+
+                    variations.forEach(color => {
+                        const colorDiv = document.createElement('div');
+                        colorDiv.className = 'color-option-container';
+
+                        const colorOption = document.createElement('div');
+                        colorOption.className = 'color-option';
+                        colorOption.setAttribute('data-color', color);
+                        colorOption.title = color;
+
+                        // Try to show image first, fallback to colored rectangle
+                        const colorImage = document.createElement('img');
+                        colorImage.className = 'color-image';
+                        colorImage.src = getColorImagePathForCart(color, productImages);
+                        colorImage.alt = color;
+
+                        // Create fallback colored rectangle (hidden initially)
+                        const colorDisplay = document.createElement('div');
+                        colorDisplay.className = 'color-fallback';
+                        colorDisplay.style.backgroundColor = getColorCodeForCart(color);
+                        colorDisplay.style.display = 'none'; // Hidden until image fails
+
+                        // Add color name to fallback display
+                        const colorText = document.createElement('span');
+                        colorText.className = 'color-fallback-text';
+                        colorText.textContent = color;
+
+                        // Use appropriate text color for contrast
+                        if (isLightColorForCart(color)) {
+                            colorText.style.color = '#2c3e50';
+                            colorText.style.textShadow = '1px 1px 2px rgba(255, 255, 255, 0.8)';
+                            colorText.style.background = 'rgba(255, 255, 255, 0.4)';
+                        } else {
+                            colorText.style.color = 'white';
+                            colorText.style.textShadow = '1px 1px 2px rgba(0, 0, 0, 0.8)';
+                            colorText.style.background = 'rgba(0, 0, 0, 0.3)';
+                        }
+
+                        colorDisplay.appendChild(colorText);
+
+                        // Handle image load failure
+                        colorImage.onerror = function () {
+                            console.log(`Failed to load color image for ${color}:`, this.src);
+                            // Hide the failed image and show colored rectangle
+                            this.style.display = 'none';
+                            colorDisplay.style.display = 'flex';
+                        };
+
+                        // Handle successful image load
+                        colorImage.onload = function () {
+                            console.log(`Successfully loaded color image for ${color}:`, this.src);
+                            // Image loaded successfully, keep it visible
+                            colorDisplay.style.display = 'none';
+                        };
+
+                        // Create color name overlay for images
+                        const colorNameOverlay = document.createElement('div');
+                        colorNameOverlay.className = 'color-name-overlay';
+                        colorNameOverlay.textContent = color;
+
+                        // Add both image and fallback to option
+                        colorOption.appendChild(colorImage);
+                        colorOption.appendChild(colorDisplay);
+                        colorOption.appendChild(colorNameOverlay);
+
+                        // Check if this is the current color
+                        if (color === currentColor) {
+                            colorOption.classList.add('selected');
+                            selectedNewValue = currentColor;
+                        }
+
+                        // Add click event listener
+                        colorOption.addEventListener('click', function () {
+                            document.querySelectorAll('.color-option').forEach(opt => opt.classList.remove('selected'));
+                            this.classList.add('selected');
+                            selectedNewValue = this.getAttribute('data-color');
+                        });
+
+                        colorDiv.appendChild(colorOption);
+                        colorGrid.appendChild(colorDiv);
+                    });
+                })
+                .catch(error => {
+                    console.error('Error fetching product images:', error);
+                    // Fallback to simple color options if image fetch fails
+                    generateSimpleColorOptions(variations, currentColor);
+                });
+        }
+
+        // Helper functions for cart color options
+        function getColorImagePathForCart(colorName, productImages) {
+            const colorLower = colorName.toLowerCase().trim();
+            const colorVariations = [
+                colorLower,
+                colorLower.replace(' ', '_'),
+                colorLower.replace(' ', '-'),
+                colorLower.replace(/\s+/g, '')
+            ];
+
+            // Look for image that contains any variation of the color name
+            for (let img of productImages) {
+                const imgName = img.toLowerCase();
+                for (let variation of colorVariations) {
+                    if (imgName.includes(variation)) {
+                        return `/static/images/uploads/${img}`;
+                    }
+                }
+            }
+
+            // If no color-specific image found, try the first product image as fallback
+            if (productImages.length > 0) {
+                return `/static/images/uploads/${productImages[0]}`;
+            }
+
+            // Try generic color images with different extensions
+            const extensions = ['.jpg', '.jpeg', '.png', '.webp'];
+            for (let ext of extensions) {
+                const paths = [
+                    `/static/images/colors/${colorLower.replace(' ', '_')}${ext}`,
+                    `/static/images/colors/${colorLower.replace(' ', '-')}${ext}`,
+                    `/static/images/colors/${colorLower.replace(/\s+/g, '')}${ext}`
+                ];
+                return paths[0];
+            }
+
+            return `/static/images/colors/${colorLower.replace(' ', '_')}.jpg`;
+        }
+
+        function getColorCodeForCart(colorName) {
+            const colorMap = {
+                'red': '#dc3545',
+                'blue': '#0d6efd',
+                'green': '#198754',
+                'black': '#212529',
+                'white': '#f8f9fa',
+                'gray': '#6c757d',
+                'grey': '#6c757d',
+                'yellow': '#ffc107',
+                'orange': '#fd7e14',
+                'purple': '#6f42c1',
+                'pink': '#d63384',
+                'brown': '#8b4513',
+                'navy': '#000080',
+                'maroon': '#800000',
+                'beige': '#f5f5dc',
+                'coral': '#ff7f50',
+                'gold': '#ffd700',
+                'silver': '#c0c0c0',
+                'lime': '#32cd32',
+                'teal': '#008080',
+                'indigo': '#4b0082',
+                'violet': '#8a2be2',
+                'cyan': '#00ffff',
+                'magenta': '#ff00ff'
+            };
+
+            const lowerColor = colorName.toLowerCase().trim();
+            return colorMap[lowerColor] || '#6c757d';
+        }
+
+        function isLightColorForCart(colorName) {
+            const lightColors = [
+                'white', 'yellow', 'beige', 'lime', 'cyan', 'silver', 'gold', 'coral',
+                'cream', 'light blue', 'light green', 'light pink', 'peach', 'mint',
+                'lavender', 'khaki'
+            ];
+            return lightColors.includes(colorName.toLowerCase().trim());
+        }
+
+        // Fallback function for simple color options
+        function generateSimpleColorOptions(variations, currentColor) {
+            const colorGrid = document.querySelector('.color-grid');
+            colorGrid.innerHTML = ''; // Clear existing options
+
+            variations.forEach(color => {
+                const colorOption = document.createElement('div');
+                colorOption.className = 'color-option simple-color';
+                colorOption.setAttribute('data-color', color);
+                colorOption.style.backgroundColor = getColorCodeForCart(color);
+                colorOption.title = color;
+
+                if (color === currentColor) {
+                    colorOption.classList.add('selected');
+                    selectedNewValue = currentColor;
+                }
+
+                colorOption.addEventListener('click', function () {
+                    document.querySelectorAll('.color-option').forEach(opt => opt.classList.remove('selected'));
+                    this.classList.add('selected');
+                    selectedNewValue = this.getAttribute('data-color');
+                });
+
+                colorGrid.appendChild(colorOption);
+            });
+        }
+
+        function generateSizeOptions(sizes, currentSize) {
+            console.log('generateSizeOptions called with:', sizes, 'current:', currentSize);
+            const sizeGrid = document.querySelector('.size-grid');
+            sizeGrid.innerHTML = ''; // Clear existing options
+
+            if (!sizes || sizes.trim() === '') {
+                sizeGrid.innerHTML = '<p style="text-align: center; color: #666; padding: 1rem;">No size variations available for this product.</p>';
+                return;
+            }
+
+            // Split sizes by comma and clean up
+            const sizeArray = sizes.split(',').map(size => size.trim()).filter(size => size);
+            console.log('Sizes parsed:', sizeArray);
+
+            if (sizeArray.length === 0) {
+                sizeGrid.innerHTML = '<p style="text-align: center; color: #666; padding: 1rem;">No size variations available for this product.</p>';
+                return;
+            }
+
+            // Add scrollable class if there are many sizes
+            if (sizeArray.length > 6) {
+                sizeGrid.classList.add('scrollable');
+            } else {
+                sizeGrid.classList.remove('scrollable');
+            }
+
+            sizeArray.forEach(size => {
+                const sizeOption = document.createElement('div');
+                sizeOption.className = 'size-option';
+                sizeOption.setAttribute('data-size', size);
+                sizeOption.textContent = size;
+                sizeOption.title = `Size ${size}`;
+
+                // Check if this is the current size
+                if (size === currentSize) {
+                    sizeOption.classList.add('selected');
+                    selectedNewValue = currentSize;
+                }
+
+                // Add click event listener
+                sizeOption.addEventListener('click', function () {
+                    document.querySelectorAll('.size-option').forEach(opt => opt.classList.remove('selected'));
+                    this.classList.add('selected');
+                    selectedNewValue = this.getAttribute('data-size');
+                });
+
+                sizeGrid.appendChild(sizeOption);
+            });
+        }
+
+        function changeSize(itemId, currentSize) {
+            currentEditingItem = itemId;
+            currentEditingType = 'size';
+            selectedNewValue = null;
+
+            document.getElementById('specModalTitle').textContent = 'Change Size';
+            document.getElementById('colorOptions').style.display = 'none';
+            document.getElementById('sizeOptions').style.display = 'block';
+            document.getElementById('changeSpecModal').style.display = 'block';
+            document.body.style.overflow = 'hidden';
+
+            // Show loading state
+            const sizeGrid = document.querySelector('.size-grid');
+            sizeGrid.innerHTML = '<p style="text-align: center; padding: 1rem;"><i class="bi bi-arrow-clockwise" style="animation: spin 1s linear infinite;"></i> Loading sizes...</p>';
+
+            // Fetch actual product sizes from database
+            console.log('Fetching sizes for item ID:', itemId);
+            fetch(`/cart/get_product_sizes/${itemId}`)
+                .then(response => {
+                    console.log('Response status:', response.status);
+                    return response.json();
+                })
+                .then(data => {
+                    console.log('Response data:', data);
+                    if (data.success) {
+                        generateSizeOptions(data.sizes, currentSize);
+                    } else {
+                        console.error('Error from server:', data.error);
+                        alert(data.error || 'Failed to load size options');
+                        closeSpecModal();
+                    }
+                })
+                .catch(error => {
+                    console.error('Fetch error:', error);
+                    alert('Failed to load size options');
+                    closeSpecModal();
+                });
+        }
+
+        function closeSpecModal() {
+            document.getElementById('changeSpecModal').style.display = 'none';
+            document.body.style.overflow = 'auto';
+            currentEditingItem = null;
+            currentEditingType = null;
+            selectedNewValue = null;
+        }
+
+        function saveSpecChange() {
+            if (!currentEditingItem || !currentEditingType || !selectedNewValue) {
+                alert('Please select a new value');
+                return;
+            }
+
+            const updateData = {
+                item_id: currentEditingItem,
+                type: currentEditingType,
+                value: selectedNewValue
+            };
+
+            fetch('/cart/update_specification', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(updateData)
+            })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        // Update the UI
+                        const itemElement = document.querySelector(`[data-id="${currentEditingItem}"]`).closest('.cart-item');
+                        if (currentEditingType === 'color') {
+                            const colorSpan = itemElement.querySelector('.item-color');
+                            colorSpan.innerHTML = `<i class="bi bi-palette"></i> Color: ${selectedNewValue} <i class="bi bi-pencil-square edit-icon"></i>`;
+                            colorSpan.setAttribute('onclick', `changeColor('${currentEditingItem}', '${selectedNewValue}')`);
+
+                            // Update the product image based on selected color
+                            updateProductImage(currentEditingItem, selectedNewValue);
+                        } else if (currentEditingType === 'size') {
+                            const sizeSpan = itemElement.querySelector('.item-size');
+                            sizeSpan.innerHTML = `<i class="bi bi-rulers"></i> Size: ${selectedNewValue} <i class="bi bi-pencil-square edit-icon"></i>`;
+                            sizeSpan.setAttribute('onclick', `changeSize('${currentEditingItem}', '${selectedNewValue}')`);
+                        }
+                        closeSpecModal();
+                        alert('Specification updated successfully!');
+                    } else {
+                        alert(data.error || 'Failed to update specification');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Failed to update specification');
+                });
+        }
+
+        function updateProductImage(itemId, selectedColor) {
+            console.log('Updating product image for item:', itemId, 'color:', selectedColor);
+
+            // Fetch product images and update based on selected color
+            fetch(`/cart/get_product_images/${itemId}`)
+                .then(response => response.json())
+                .then(data => {
+                    console.log('Product images response:', data);
+
+                    if (data.success && data.images && data.images.length > 0) {
+                        const images = data.images;
+                        const colorName = selectedColor.toLowerCase();
+
+                        console.log('Available images:', images);
+                        console.log('Selected color:', selectedColor);
+
+                        // Use the same logic as checkout page to find matching image
+                        let bestImageIndex = 0;
+
+                        // Look for image names that might contain the color name
+                        for (let i = 0; i < images.length; i++) {
+                            const imageName = images[i].toLowerCase();
+                            if (imageName.includes(colorName) ||
+                                imageName.includes(colorName.replace(' ', '_')) ||
+                                imageName.includes(colorName.replace(' ', '-'))) {
+                                bestImageIndex = i;
+                                break;
+                            }
+                        }
+
+                        const selectedImage = images[bestImageIndex];
+                        console.log('Selected image:', selectedImage, 'at index:', bestImageIndex);
+
+                        // Update the image src
+                        const imageElement = document.getElementById(`item-image-${itemId}`);
+                        if (imageElement && selectedImage) {
+                            const newSrc = `/static/images/uploads/${selectedImage}`;
+                            console.log('Updating image src to:', newSrc);
+
+                            if (imageElement.tagName === 'IMG') {
+                                imageElement.src = newSrc;
+                                imageElement.setAttribute('data-selected-color', selectedColor);
+                                imageElement.setAttribute('data-all-images', images.join(','));
+
+                                // Add visual indicator like checkout page
+                                imageElement.style.border = '2px solid var(--secondary-color, #d4af37)';
+                                imageElement.style.borderRadius = '8px';
+                                imageElement.title = `${selectedColor} variant`;
+                            } else {
+                                // If it's a placeholder div, replace it with an img
+                                const imgElement = document.createElement('img');
+                                imgElement.src = newSrc;
+                                imgElement.alt = imageElement.closest('.cart-item').querySelector('.item-name').textContent;
+                                imgElement.className = 'item-image';
+                                imgElement.id = `item-image-${itemId}`;
+                                imgElement.setAttribute('data-selected-color', selectedColor);
+                                imgElement.setAttribute('data-all-images', images.join(','));
+                                imgElement.style.border = '2px solid var(--secondary-color, #d4af37)';
+                                imgElement.style.borderRadius = '8px';
+                                imgElement.title = `${selectedColor} variant`;
+                                imageElement.parentNode.replaceChild(imgElement, imageElement);
+                            }
+                        }
+                    }
+                })
+                .catch(error => {
+                    console.error('Error updating product image:', error);
+                });
+        }
+
+        // Initialize all functionality when DOM is loaded
+        document.addEventListener('DOMContentLoaded', function () {
+            // Initial summary update
+            updateSummary();
+
+            // Set product images based on selected colors with a small delay to ensure DOM is ready
+            setTimeout(() => {
+                console.log('Initializing cart page - setting product images based on selected colors...');
+                setProductImages();
+            }, 100);
+
+            // Add event listeners to checkboxes for summary updates
+            document.querySelectorAll('.item-checkbox').forEach(checkbox => {
+                checkbox.addEventListener('change', updateSummary);
+            });
+
+            // Size option event listeners are now handled dynamically in generateSizeOptions function
+
+            // Close modal when clicking outside
+            document.getElementById('changeSpecModal').addEventListener('click', function (e) {
+                if (e.target === this) {
+                    closeSpecModal();
+                }
+            });
+        });
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,1208 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign Up</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/register.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/login.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+
+</head>
+
+<body>
+    <div class="auth-container">
+        <div class="auth-left">
+            <div class="logo-section">
+                <img src="{{ url_for('static', filename='images/MStyle Logos/MStyle_logo1.png') }}" alt="MStyle Logo"
+                    class="logo-image">
+            </div>
+            <h2>Join MStyle</h2>
+            <p>Premium Men's Fashion & Style</p>
+        </div>
+
+        <div class="auth-right">
+            <!-- Step 1: Email Input -->
+            <div id="step1" class="form-step active">
+                <h3 class="form-title">Create Your Account</h3>
+                <p class="form-subtitle">Enter your email to get started</p>
+
+                <div class="input-group">
+                    <input type="email" id="email" name="email" required>
+                    <label for="email">Email Address</label>
+                </div>
+
+                <button type="button" class="auth-button" onclick="sendOTP()">Send OTP</button>
+
+                <div class="auth-links">
+                    <p>Already have an account? <a href="/login">Login here</a></p>
+                </div>
+            </div>
+
+            <!-- Step 2: OTP Verification -->
+            <div id="step2" class="form-step">
+                <h3 class="form-title">Verify Your Email</h3>
+                <p class="form-subtitle">We've sent a 6-digit code to <span id="email-display"></span></p>
+
+                <div id="otp-form">
+                    <div class="otp-input">
+                        <input type="text" maxlength="1" pattern="\d" required>
+                        <input type="text" maxlength="1" pattern="\d" required>
+                        <input type="text" maxlength="1" pattern="\d" required>
+                        <input type="text" maxlength="1" pattern="\d" required>
+                        <input type="text" maxlength="1" pattern="\d" required>
+                        <input type="text" maxlength="1" pattern="\d" required>
+                    </div>
+                    <button type="button" class="auth-button" onclick="verifyOTP()">Verify & Continue</button>
+                </div>
+
+                <p class="resend-otp">
+                    Didn't receive the code? <a href="#" onclick="resendOTP()">Resend OTP</a>
+                </p>
+            </div>
+
+            <!-- User Type Selection Modal -->
+            <div id="userTypeModal" class="modal">
+                <div class="modal-content">
+                    <h2>Choose Your Account Type</h2>
+                    <p>Please select how you want to use MStyle</p>
+                    <div class="user-type-buttons">
+                        <button type="button" class="user-type-btn" onclick="selectUserType('buyer')">Buyer</button>
+                        <button type="button" class="user-type-btn" onclick="selectUserType('rider')">Rider</button>
+                    </div>
+                </div>
+            </div>
+
+
+
+            <!-- Step 3: Buyer Registration Form - Personal Info -->
+            <div id="step3-buyer-personal" class="form-step">
+                <h3 class="form-title">Complete Your Profile</h3>
+                <p class="form-subtitle">Fill in your personal details</p>
+
+                {% if error %}
+                <div class="message error">{{ error }}</div>
+                {% endif %}
+
+                <div class="form-row">
+                    <div class="input-group">
+                        <input type="text" id="first_name_buyer" name="first_name" required>
+                        <label for="first_name_buyer">First Name</label>
+                    </div>
+
+                    <div class="input-group">
+                        <input type="text" id="last_name_buyer" name="last_name" required>
+                        <label for="last_name_buyer">Last Name</label>
+                    </div>
+                </div>
+
+                <div class="input-group phone-input">
+                    <span class="phone-prefix">+63</span>
+                    <input type="text" id="phone_number_buyer" name="phone_number" required pattern="\d{10}"
+                        maxlength="10">
+                    <label for="phone_number_buyer">Phone Number</label>
+                </div>
+
+                <div class="input-group">
+                    <input type="text" id="house_no_street_buyer" name="house_no_street" required>
+                    <label for="house_no_street_buyer">House No. & Street Name</label>
+                </div>
+
+                <div class="form-row">
+                    <div class="input-group">
+                        <select id="region_buyer" name="region" required class="address-select"
+                            onchange="updateProvinces('buyer')">
+                            <option value="">Select Region</option>
+                        </select>
+                    </div>
+
+                    <div class="input-group">
+                        <select id="province_buyer" name="province" required class="address-select"
+                            onchange="updateMunicipalities('buyer')" disabled>
+                            <option value="">Select Province</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="input-group">
+                        <select id="municipality_buyer" name="municipality" required class="address-select"
+                            onchange="updateBarangays('buyer')" disabled>
+                            <option value="">Select Municipality/City</option>
+                        </select>
+                    </div>
+
+                    <div class="input-group">
+                        <select id="barangay_buyer" name="barangay" required class="address-select" disabled>
+                            <option value="">Select Barangay</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <input type="text" id="zip_code_buyer" name="zip_code" required>
+                    <label for="zip_code_buyer">ZIP Code</label>
+                </div>
+
+                <button type="button" class="auth-button" onclick="nextToBuyerPassword()">Next</button>
+            </div>
+
+            <!-- Step 4: Buyer Password Setup -->
+            <div id="step4-buyer-password" class="form-step">
+                <h3 class="form-title">Set Your Password</h3>
+                <p class="form-subtitle">Create a secure password for your account</p>
+
+                <div class="input-group">
+                    <input type="password" id="password_buyer" name="password" required minlength="6" maxlength="8"
+                        title="Password must be between 6-8 characters">
+                    <label for="password_buyer">Password</label>
+                </div>
+
+                <div class="input-group">
+                    <input type="password" id="confirm_password_buyer" name="confirm_password" required minlength="6"
+                        maxlength="8" title="Password must be between 6-8 characters">
+                    <label for="confirm_password_buyer">Confirm Password</label>
+                </div>
+
+                <div class="form-navigation">
+                    <button type="button" class="auth-button secondary" onclick="backToBuyerPersonal()">Back</button>
+                    <button type="button" class="auth-button" onclick="nextToBuyerDocuments()">Next</button>
+                </div>
+            </div>
+
+            <!-- Step 5: Buyer Document Upload -->
+            <form id="step5-buyer-documents" action="/register" method="POST" enctype="multipart/form-data"
+                class="form-step">
+                <h3 class="form-title">Upload Documents</h3>
+                <p class="form-subtitle">Upload your required documents to complete registration</p>
+
+                <input type="hidden" id="form-email-buyer" name="email">
+                <input type="hidden" id="form-otp-buyer" name="otp">
+                <input type="hidden" name="user_type" value="buyer">
+
+                <!-- Hidden fields for personal info -->
+                <input type="hidden" id="hidden-first-name-buyer" name="first_name">
+                <input type="hidden" id="hidden-last-name-buyer" name="last_name">
+                <input type="hidden" id="hidden-phone-buyer" name="phone_number">
+                <input type="hidden" id="hidden-house-buyer" name="house_no_street">
+                <input type="hidden" id="hidden-region-buyer" name="region">
+                <input type="hidden" id="hidden-province-buyer" name="province">
+                <input type="hidden" id="hidden-municipality-buyer" name="municipality">
+                <input type="hidden" id="hidden-barangay-buyer" name="barangay">
+                <input type="hidden" id="hidden-zip-buyer" name="zip_code">
+                <input type="hidden" id="hidden-password-buyer" name="password">
+                <input type="hidden" id="hidden-confirm-password-buyer" name="confirm_password">
+
+                <div class="document-group">
+                    <label for="valid_id_buyer">Valid Government ID (e.g., Passport, Driver's License,
+                        UMID):</label>
+                    <input type="file" name="valid_id" id="valid_id_buyer" accept="image/*,.jpg,.jpeg,.png" required>
+                    <small>Please upload a clear photo of your valid ID</small>
+                </div>
+
+                <!-- Terms and Conditions Agreement -->
+                <div class="terms-agreement">
+                    <div class="checkbox-container">
+                        <input type="checkbox" id="terms-agreement-buyer" name="terms_agreement" required>
+                        <label for="terms-agreement-buyer" class="checkbox-label">
+                            <span class="checkmark"></span>
+                            <span class="checkbox-text">
+                                I agree to the <a href="/terms_conditions" target="_blank" class="terms-link">Terms and
+                                    Conditions</a>
+                                and <a href="/privacy_policy" target="_blank" class="terms-link">Privacy Policy</a>
+                            </span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="form-navigation">
+                    <button type="button" class="auth-button secondary" onclick="backToBuyerPassword()">Back</button>
+                    <button type="submit" class="auth-button" onclick="validateBuyerForm(event)">Submit</button>
+                </div>
+            </form>
+
+            <!-- Step 3: Rider Registration Form - Personal Info -->
+            <div id="step3-rider-personal" class="form-step">
+                <h3 class="form-title">Complete Your Profile</h3>
+                <p class="form-subtitle">Fill in your personal details</p>
+
+                {% if error %}
+                <div class="message error">{{ error }}</div>
+                {% endif %}
+
+                <div class="form-row">
+                    <div class="input-group">
+                        <input type="text" id="first_name_rider" name="first_name" required>
+                        <label for="first_name_rider">First Name</label>
+                    </div>
+
+                    <div class="input-group">
+                        <input type="text" id="last_name_rider" name="last_name" required>
+                        <label for="last_name_rider">Last Name</label>
+                    </div>
+                </div>
+
+                <div class="input-group phone-input">
+                    <span class="phone-prefix">+63</span>
+                    <input type="text" id="phone_number_rider" name="phone_number" required pattern="\d{10}"
+                        maxlength="10">
+                    <label for="phone_number_rider">Phone Number</label>
+                </div>
+
+                <div class="input-group">
+                    <input type="text" id="house_no_street_rider" name="house_no_street" required>
+                    <label for="house_no_street_rider">House No. & Street Name</label>
+                </div>
+
+                <div class="form-row">
+                    <div class="input-group">
+                        <select id="region_rider" name="region" required class="address-select"
+                            onchange="updateProvinces('rider')">
+                            <option value="">Select Region</option>
+                        </select>
+                    </div>
+
+                    <div class="input-group">
+                        <select id="province_rider" name="province" required class="address-select"
+                            onchange="updateMunicipalities('rider')" disabled>
+                            <option value="">Select Province</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="input-group">
+                        <select id="municipality_rider" name="municipality" required class="address-select"
+                            onchange="updateBarangays('rider')" disabled>
+                            <option value="">Select Municipality/City</option>
+                        </select>
+                    </div>
+
+                    <div class="input-group">
+                        <select id="barangay_rider" name="barangay" required class="address-select" disabled>
+                            <option value="">Select Barangay</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <input type="text" id="zip_code_rider" name="zip_code" required>
+                    <label for="zip_code_rider">ZIP Code</label>
+                </div>
+
+                <button type="button" class="auth-button" onclick="nextToRiderPassword()">Next</button>
+            </div>
+
+            <!-- Step 4: Rider Password Setup -->
+            <div id="step4-rider-password" class="form-step">
+                <h3 class="form-title">Set Your Password</h3>
+                <p class="form-subtitle">Create a secure password for your account</p>
+
+                <div class="input-group">
+                    <input type="password" id="password_rider" name="password" required minlength="6" maxlength="8"
+                        title="Password must be between 6-8 characters">
+                    <label for="password_rider">Password (6-8 characters)</label>
+                </div>
+
+                <div class="input-group">
+                    <input type="password" id="confirm_password_rider" name="confirm_password" required minlength="6"
+                        maxlength="8" title="Password must be between 6-8 characters">
+                    <label for="confirm_password_rider">Confirm Password</label>
+                </div>
+
+                <div class="form-navigation">
+                    <button type="button" class="auth-button secondary" onclick="backToRiderPersonal()">Back</button>
+                    <button type="button" class="auth-button" onclick="nextToRiderVehicle()">Next</button>
+                </div>
+            </div>
+
+            <!-- Step 5: Rider Vehicle Information -->
+            <div id="step5-rider-vehicle" class="form-step">
+                <h3 class="form-title">Vehicle Information</h3>
+                <p class="form-subtitle">Provide your vehicle details</p>
+
+                <div class="form-row">
+                    <div class="input-group">
+                        <select id="vehicle_type" name="vehicle_type" required>
+                            <option value="">Select Vehicle Type</option>
+                            <option value="motorcycle">Motorcycle</option>
+                            <option value="bicycle">Bicycle</option>
+                            <option value="car">Car</option>
+                            <option value="tricycle">Tricycle</option>
+                        </select>
+                        <label for="vehicle_type">Vehicle Type</label>
+                    </div>
+
+                    <div class="input-group">
+                        <input type="text" id="plate_number" name="plate_number" required>
+                        <label for="plate_number">Plate Number</label>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="input-group">
+                        <input type="text" id="vehicle_model" name="vehicle_model" required>
+                        <label for="vehicle_model">Vehicle Model</label>
+                    </div>
+
+                    <div class="input-group">
+                        <input type="number" id="year_model" name="year_model" required min="1990" max="2024">
+                        <label for="year_model">Year Model</label>
+                    </div>
+                </div>
+
+                <div class="form-navigation">
+                    <button type="button" class="auth-button secondary" onclick="backToRiderPassword()">Back</button>
+                    <button type="button" class="auth-button" onclick="nextToRiderDocuments()">Next</button>
+                </div>
+            </div>
+
+            <!-- Step 6: Rider Document Upload -->
+            <form id="step6-rider-documents" action="/register" method="POST" enctype="multipart/form-data"
+                class="form-step">
+                <h3 class="form-title">Upload Documents</h3>
+                <p class="form-subtitle">Upload your required documents to complete registration</p>
+
+                <input type="hidden" id="form-email-rider" name="email">
+                <input type="hidden" id="form-otp-rider" name="otp">
+                <input type="hidden" name="user_type" value="rider">
+
+                <!-- Hidden fields for personal info -->
+                <input type="hidden" id="hidden-first-name-rider" name="first_name">
+                <input type="hidden" id="hidden-last-name-rider" name="last_name">
+                <input type="hidden" id="hidden-phone-rider" name="phone_number">
+                <input type="hidden" id="hidden-house-rider" name="house_no_street">
+                <input type="hidden" id="hidden-region-rider" name="region">
+                <input type="hidden" id="hidden-province-rider" name="province">
+                <input type="hidden" id="hidden-municipality-rider" name="municipality">
+                <input type="hidden" id="hidden-barangay-rider" name="barangay">
+                <input type="hidden" id="hidden-zip-rider" name="zip_code">
+                <input type="hidden" id="hidden-password-rider" name="password">
+                <input type="hidden" id="hidden-confirm-password-rider" name="confirm_password">
+
+                <!-- Hidden fields for vehicle info -->
+                <input type="hidden" id="hidden-vehicle-type" name="vehicle_type">
+                <input type="hidden" id="hidden-plate-number" name="plate_number">
+                <input type="hidden" id="hidden-vehicle-model" name="vehicle_model">
+                <input type="hidden" id="hidden-year-model" name="year_model">
+
+                <div class="document-group">
+                    <label for="valid_id_rider">Valid Government ID (e.g., Passport, Driver's License,
+                        UMID):</label>
+                    <input type="file" name="valid_id" id="valid_id_rider" accept="image/*,.jpg,.jpeg,.png" required>
+                    <small>Please upload a clear photo of your valid ID</small>
+                </div>
+
+                <div class="document-group">
+                    <label for="or_cr">Official Receipt (OR) / Certificate of Registration (CR):</label>
+                    <input type="file" name="or_cr" id="or_cr" accept="image/*,.jpg,.jpeg,.png" required>
+                    <small>Please upload a clear photo of your vehicle's OR/CR</small>
+                </div>
+
+                <div class="document-group">
+                    <label for="nbi_clearance">NBI Clearance:</label>
+                    <input type="file" name="nbi_clearance" id="nbi_clearance" accept="image/*,.jpg,.jpeg,.png"
+                        required>
+                    <small>Please upload a clear photo of your NBI clearance</small>
+                </div>
+
+                <!-- Terms and Conditions Agreement -->
+                <div class="terms-agreement">
+                    <div class="checkbox-container">
+                        <input type="checkbox" id="terms-agreement-rider" name="terms_agreement" required>
+                        <label for="terms-agreement-rider" class="checkbox-label">
+                            <span class="checkmark"></span>
+                            <span class="checkbox-text">
+                                I agree to the <a href="/terms-conditions" target="_blank" class="terms-link">Terms and
+                                    Conditions</a>
+                                and <a href="/privacy-policy" target="_blank" class="terms-link">Privacy Policy</a>
+                            </span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="form-navigation">
+                    <button type="button" class="auth-button secondary" onclick="backToRiderVehicle()">Back</button>
+                    <button type="submit" class="auth-button" onclick="validateRiderForm(event)">Submit</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <script>
+        // Global variables
+        let userEmail = '';
+        let otpVerified = false;
+
+        // DOM elements
+        const step1 = document.getElementById('step1');
+        const step2 = document.getElementById('step2');
+        const step3BuyerPersonal = document.getElementById('step3-buyer-personal');
+        const step4BuyerPassword = document.getElementById('step4-buyer-password');
+        const step5BuyerDocuments = document.getElementById('step5-buyer-documents');
+        const step3RiderPersonal = document.getElementById('step3-rider-personal');
+        const step4RiderPassword = document.getElementById('step4-rider-password');
+        const step5RiderVehicle = document.getElementById('step5-rider-vehicle');
+        const step6RiderDocuments = document.getElementById('step6-rider-documents');
+        const userTypeModal = document.getElementById('userTypeModal');
+        const emailInput = document.getElementById('email');
+        const emailDisplay = document.getElementById('email-display');
+        const otpInputs = document.querySelectorAll('#otp-form input');
+
+        let selectedUserType = '';
+
+        // Handle OTP input navigation
+        otpInputs.forEach((input, index) => {
+            input.addEventListener('input', (e) => {
+                if (e.target.value.length === 1 && index < otpInputs.length - 1) {
+                    otpInputs[index + 1].focus();
+                }
+            });
+
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Backspace' && !e.target.value && index > 0) {
+                    otpInputs[index - 1].focus();
+                }
+            });
+        });
+
+        // Change step function
+        function changeStep(step) {
+            document.querySelectorAll('.form-step').forEach(stepElement => {
+                stepElement.classList.remove('active');
+            });
+
+            if (step === 1) {
+                step1.classList.add('active');
+            } else if (step === 2) {
+                step2.classList.add('active');
+                emailDisplay.textContent = userEmail;
+            } else if (step === 3) {
+                // Show modal to select user type
+                userTypeModal.style.display = 'block';
+            }
+        }
+
+        // Select user type function
+        function selectUserType(userType) {
+            selectedUserType = userType;
+            userTypeModal.style.display = 'none';
+
+            if (userType === 'buyer') {
+                step3BuyerPersonal.classList.add('active');
+                loadRegions('buyer');
+            } else if (userType === 'rider') {
+                step3RiderPersonal.classList.add('active');
+                loadRegions('rider');
+            }
+        }
+
+        // Navigation functions for buyer
+        function nextToBuyerPassword() {
+            if (validateBuyerPersonalInfo()) {
+                step3BuyerPersonal.classList.remove('active');
+                step4BuyerPassword.classList.add('active');
+            }
+        }
+
+        function backToBuyerPersonal() {
+            step4BuyerPassword.classList.remove('active');
+            step3BuyerPersonal.classList.add('active');
+        }
+
+        function nextToBuyerDocuments() {
+            if (validateBuyerPasswordInfo()) {
+                step4BuyerPassword.classList.remove('active');
+                step5BuyerDocuments.classList.add('active');
+
+                // Set hidden form values
+                document.getElementById('form-email-buyer').value = userEmail;
+                document.getElementById('form-otp-buyer').value = Array.from(otpInputs).map(input => input.value).join('');
+
+                // Copy personal info to hidden fields
+                copyBuyerPersonalInfo();
+            }
+        }
+
+        function backToBuyerPassword() {
+            step5BuyerDocuments.classList.remove('active');
+            step4BuyerPassword.classList.add('active');
+        }
+
+        // Navigation functions for rider
+        function nextToRiderPassword() {
+            if (validateRiderPersonalInfo()) {
+                step3RiderPersonal.classList.remove('active');
+                step4RiderPassword.classList.add('active');
+            }
+        }
+
+        function backToRiderPersonal() {
+            step4RiderPassword.classList.remove('active');
+            step3RiderPersonal.classList.add('active');
+        }
+
+        function nextToRiderVehicle() {
+            if (validateRiderPasswordInfo()) {
+                step4RiderPassword.classList.remove('active');
+                step5RiderVehicle.classList.add('active');
+            }
+        }
+
+        function backToRiderPassword() {
+            step5RiderVehicle.classList.remove('active');
+            step4RiderPassword.classList.add('active');
+        }
+
+        function nextToRiderDocuments() {
+            if (validateRiderVehicleInfo()) {
+                step5RiderVehicle.classList.remove('active');
+                step6RiderDocuments.classList.add('active');
+
+                // Set hidden form values
+                document.getElementById('form-email-rider').value = userEmail;
+                document.getElementById('form-otp-rider').value = Array.from(otpInputs).map(input => input.value).join('');
+
+                // Copy all info to hidden fields
+                copyRiderAllInfo();
+            }
+        }
+
+        function backToRiderVehicle() {
+            step6RiderDocuments.classList.remove('active');
+            step5RiderVehicle.classList.add('active');
+        }
+
+        // Copy functions
+        function copyBuyerPersonalInfo() {
+            document.getElementById('hidden-first-name-buyer').value = document.getElementById('first_name_buyer').value;
+            document.getElementById('hidden-last-name-buyer').value = document.getElementById('last_name_buyer').value;
+            document.getElementById('hidden-phone-buyer').value = document.getElementById('phone_number_buyer').value;
+            document.getElementById('hidden-house-buyer').value = document.getElementById('house_no_street_buyer').value;
+            document.getElementById('hidden-region-buyer').value = document.getElementById('region_buyer').value;
+            document.getElementById('hidden-province-buyer').value = document.getElementById('province_buyer').value;
+            document.getElementById('hidden-municipality-buyer').value = document.getElementById('municipality_buyer').value;
+            document.getElementById('hidden-barangay-buyer').value = document.getElementById('barangay_buyer').value;
+            document.getElementById('hidden-zip-buyer').value = document.getElementById('zip_code_buyer').value;
+            document.getElementById('hidden-password-buyer').value = document.getElementById('password_buyer').value;
+            document.getElementById('hidden-confirm-password-buyer').value = document.getElementById('confirm_password_buyer').value;
+        }
+
+        function copyRiderAllInfo() {
+            // Personal info
+            document.getElementById('hidden-first-name-rider').value = document.getElementById('first_name_rider').value;
+            document.getElementById('hidden-last-name-rider').value = document.getElementById('last_name_rider').value;
+            document.getElementById('hidden-phone-rider').value = document.getElementById('phone_number_rider').value;
+            document.getElementById('hidden-house-rider').value = document.getElementById('house_no_street_rider').value;
+            document.getElementById('hidden-region-rider').value = document.getElementById('region_rider').value;
+            document.getElementById('hidden-province-rider').value = document.getElementById('province_rider').value;
+            document.getElementById('hidden-municipality-rider').value = document.getElementById('municipality_rider').value;
+            document.getElementById('hidden-barangay-rider').value = document.getElementById('barangay_rider').value;
+            document.getElementById('hidden-zip-rider').value = document.getElementById('zip_code_rider').value;
+            document.getElementById('hidden-password-rider').value = document.getElementById('password_rider').value;
+            document.getElementById('hidden-confirm-password-rider').value = document.getElementById('confirm_password_rider').value;
+
+            // Vehicle info
+            document.getElementById('hidden-vehicle-type').value = document.getElementById('vehicle_type').value;
+            document.getElementById('hidden-plate-number').value = document.getElementById('plate_number').value;
+            document.getElementById('hidden-vehicle-model').value = document.getElementById('vehicle_model').value;
+            document.getElementById('hidden-year-model').value = document.getElementById('year_model').value;
+        }
+
+        // Send OTP function
+        async function sendOTP() {
+            const email = emailInput.value.trim();
+
+            if (!email) {
+                alert('Please enter your email address');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/send-otp', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ email })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    userEmail = email;
+                    changeStep(2);
+                } else {
+                    alert(data.message || 'Failed to send OTP. Please try again.');
+                }
+            } catch (error) {
+                console.error('Error sending OTP:', error);
+                alert('An error occurred while sending OTP. Please try again.');
+            }
+        }
+
+        // Verify OTP function
+        async function verifyOTP() {
+            const otp = Array.from(otpInputs).map(input => input.value).join('');
+
+            if (otp.length !== 6) {
+                alert('Please enter a valid 6-digit OTP');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/verify-otp', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        email: userEmail,
+                        otp: otp
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    otpVerified = true;
+                    changeStep(3); // This will show the modal
+                } else {
+                    alert(data.message || 'Invalid OTP. Please try again.');
+                }
+            } catch (error) {
+                console.error('Error verifying OTP:', error);
+                alert('An error occurred while verifying OTP. Please try again.');
+            }
+        }
+
+        // Resend OTP function
+        function resendOTP() {
+            if (userEmail) {
+                sendOTP();
+                alert('A new OTP has been sent to your email.');
+            }
+        }
+
+
+
+        // Address handling
+        const PHILIPPINES_API = 'https://psgc.gitlab.io/api';
+        const addressCache = {
+            regions: [],
+            provinces: {},
+            municipalities: {},
+            barangays: {}
+        };
+
+        // Load all regions
+        async function loadRegions(userType = '') {
+            try {
+                const response = await fetch(`${PHILIPPINES_API}/regions`);
+                const regions = await response.json();
+                addressCache.regions = regions;
+
+                const regionSelectId = userType ? `region_${userType}` : 'region';
+                const regionSelect = document.getElementById(regionSelectId);
+
+                if (!regionSelect) return;
+
+                regionSelect.innerHTML = '<option value="">Select Region</option>';
+
+                regions.forEach(region => {
+                    const option = document.createElement('option');
+                    option.value = region.name;
+                    option.setAttribute('data-code', region.code);
+                    option.textContent = region.name;
+                    regionSelect.appendChild(option);
+                });
+
+                // Enable region select
+                regionSelect.disabled = false;
+            } catch (error) {
+                console.error('Error loading regions:', error);
+            }
+        }
+
+        // Update provinces based on selected region
+        async function updateProvinces(userType = '') {
+            const suffix = userType ? `_${userType}` : '';
+            const regionSelect = document.getElementById(`region${suffix}`);
+            const provinceSelect = document.getElementById(`province${suffix}`);
+            const municipalitySelect = document.getElementById(`municipality${suffix}`);
+            const barangaySelect = document.getElementById(`barangay${suffix}`);
+
+            const regionCode = regionSelect.selectedOptions[0]?.getAttribute('data-code') || regionSelect.value;
+
+            // Reset dependent selects
+            provinceSelect.innerHTML = '<option value="">Select Province</option>';
+            municipalitySelect.innerHTML = '<option value="">Select Municipality/City</option>';
+            barangaySelect.innerHTML = '<option value="">Select Barangay</option>';
+
+            if (!regionCode) {
+                provinceSelect.disabled = true;
+                municipalitySelect.disabled = true;
+                barangaySelect.disabled = true;
+                return;
+            }
+
+            try {
+                let provinces = [];
+
+                if (addressCache.provinces[regionCode]) {
+                    provinces = addressCache.provinces[regionCode];
+                } else {
+                    const response = await fetch(`${PHILIPPINES_API}/regions/${regionCode}/provinces`);
+                    provinces = await response.json();
+                    addressCache.provinces[regionCode] = provinces;
+                }
+
+                provinces.forEach(province => {
+                    const option = document.createElement('option');
+                    option.value = province.name;
+                    option.setAttribute('data-code', province.code);
+                    option.textContent = province.name;
+                    provinceSelect.appendChild(option);
+                });
+
+                provinceSelect.disabled = false;
+                municipalitySelect.disabled = true;
+                barangaySelect.disabled = true;
+            } catch (error) {
+                console.error('Error loading provinces:', error);
+            }
+        }
+
+        // Update municipalities based on selected province
+        async function updateMunicipalities(userType = '') {
+            const suffix = userType ? `_${userType}` : '';
+            const provinceSelect = document.getElementById(`province${suffix}`);
+            const municipalitySelect = document.getElementById(`municipality${suffix}`);
+            const barangaySelect = document.getElementById(`barangay${suffix}`);
+
+            const provinceCode = provinceSelect.selectedOptions[0]?.getAttribute('data-code') || provinceSelect.value;
+
+            // Reset dependent selects
+            municipalitySelect.innerHTML = '<option value="">Select Municipality/City</option>';
+            barangaySelect.innerHTML = '<option value="">Select Barangay</option>';
+
+            if (!provinceCode) {
+                municipalitySelect.disabled = true;
+                barangaySelect.disabled = true;
+                return;
+            }
+
+            try {
+                let municipalities = [];
+
+                if (addressCache.municipalities[provinceCode]) {
+                    municipalities = addressCache.municipalities[provinceCode];
+                } else {
+                    const response = await fetch(`${PHILIPPINES_API}/provinces/${provinceCode}/cities-municipalities`);
+                    municipalities = await response.json();
+                    addressCache.municipalities[provinceCode] = municipalities;
+                }
+
+                municipalities.forEach(municipality => {
+                    const option = document.createElement('option');
+                    option.value = municipality.name;
+                    option.setAttribute('data-code', municipality.code);
+                    option.textContent = municipality.name;
+                    municipalitySelect.appendChild(option);
+                });
+
+                municipalitySelect.disabled = false;
+                barangaySelect.disabled = true;
+            } catch (error) {
+                console.error('Error loading municipalities:', error);
+            }
+        }
+
+        // Update barangays based on selected municipality
+        async function updateBarangays(userType = '') {
+            const suffix = userType ? `_${userType}` : '';
+            const municipalitySelect = document.getElementById(`municipality${suffix}`);
+            const barangaySelect = document.getElementById(`barangay${suffix}`);
+
+            const municipalityCode = municipalitySelect.selectedOptions[0]?.getAttribute('data-code') || municipalitySelect.value;
+
+            // Reset barangay select
+            barangaySelect.innerHTML = '<option value="">Select Barangay</option>';
+
+            if (!municipalityCode) {
+                barangaySelect.disabled = true;
+                return;
+            }
+
+            try {
+                let barangays = [];
+
+                if (addressCache.barangays[municipalityCode]) {
+                    barangays = addressCache.barangays[municipalityCode];
+                } else {
+                    const response = await fetch(`${PHILIPPINES_API}/cities-municipalities/${municipalityCode}/barangays`);
+                    barangays = await response.json();
+                    addressCache.barangays[municipalityCode] = barangays;
+                }
+
+                barangays.forEach(barangay => {
+                    const option = document.createElement('option');
+                    option.value = barangay.name;
+                    option.setAttribute('data-code', barangay.code);
+                    option.textContent = barangay.name;
+                    barangaySelect.appendChild(option);
+                });
+
+                barangaySelect.disabled = false;
+            } catch (error) {
+                console.error('Error loading barangays:', error);
+            }
+        }
+
+        // Validation functions
+        function validateBuyerPersonalInfo() {
+            const requiredFields = [
+                'first_name_buyer', 'last_name_buyer', 'phone_number_buyer', 'house_no_street_buyer',
+                'region_buyer', 'province_buyer', 'municipality_buyer', 'barangay_buyer', 'zip_code_buyer'
+            ];
+
+            let isValid = true;
+            let firstEmptyField = null;
+
+            for (const fieldId of requiredFields) {
+                const field = document.getElementById(fieldId);
+                if (!field.value.trim()) {
+                    isValid = false;
+                    if (!firstEmptyField) {
+                        firstEmptyField = field;
+                    }
+                    field.style.borderColor = 'red';
+                } else {
+                    field.style.borderColor = '';
+                }
+            }
+
+            // Check phone number format
+            const phoneNumber = document.getElementById('phone_number_buyer').value;
+            if (!/^\d{10}$/.test(phoneNumber)) {
+                alert('Phone number must be exactly 10 digits!');
+                document.getElementById('phone_number_buyer').style.borderColor = 'red';
+                return false;
+            }
+
+            if (!isValid) {
+                alert('Please fill in all required fields!');
+                if (firstEmptyField) {
+                    firstEmptyField.focus();
+                }
+                return false;
+            }
+
+            return true;
+        }
+
+        function validateBuyerPasswordInfo() {
+            const requiredFields = ['password_buyer', 'confirm_password_buyer'];
+
+            let isValid = true;
+            let firstEmptyField = null;
+
+            for (const fieldId of requiredFields) {
+                const field = document.getElementById(fieldId);
+                if (!field.value.trim()) {
+                    isValid = false;
+                    if (!firstEmptyField) {
+                        firstEmptyField = field;
+                    }
+                    field.style.borderColor = 'red';
+                } else {
+                    field.style.borderColor = '';
+                }
+            }
+
+            // Check password length (6-8 characters)
+            const password = document.getElementById('password_buyer').value;
+            if (password.length < 6 || password.length > 8) {
+                alert('Password must be between 6-8 characters for security!');
+                document.getElementById('password_buyer').style.borderColor = 'red';
+                document.getElementById('password_buyer').focus();
+                return false;
+            }
+
+            // Check if passwords match
+            const confirmPassword = document.getElementById('confirm_password_buyer').value;
+            if (password !== confirmPassword) {
+                alert('Passwords do not match!');
+                document.getElementById('confirm_password_buyer').style.borderColor = 'red';
+                return false;
+            }
+
+            if (!isValid) {
+                alert('Please fill in all password fields!');
+                if (firstEmptyField) {
+                    firstEmptyField.focus();
+                }
+                return false;
+            }
+
+            return true;
+        }
+
+        function validateBuyerForm(event) {
+            // Check if valid ID is uploaded
+            const validIdFile = document.getElementById('valid_id_buyer');
+            if (!validIdFile.files || validIdFile.files.length === 0) {
+                alert('Valid ID is required!');
+                validIdFile.style.borderColor = 'red';
+                event.preventDefault();
+                return false;
+            }
+
+            // Check if terms and conditions are agreed
+            const termsCheckbox = document.getElementById('terms-agreement-buyer');
+            if (!termsCheckbox.checked) {
+                alert('You must agree to the Terms and Conditions and Privacy Policy to continue!');
+                termsCheckbox.focus();
+                event.preventDefault();
+                return false;
+            }
+
+            return true;
+        }
+
+        function validateRiderPersonalInfo() {
+            const requiredFields = [
+                'first_name_rider', 'last_name_rider', 'phone_number_rider', 'house_no_street_rider',
+                'region_rider', 'province_rider', 'municipality_rider', 'barangay_rider', 'zip_code_rider'
+            ];
+
+            let isValid = true;
+            let firstEmptyField = null;
+
+            for (const fieldId of requiredFields) {
+                const field = document.getElementById(fieldId);
+                if (!field.value.trim()) {
+                    isValid = false;
+                    if (!firstEmptyField) {
+                        firstEmptyField = field;
+                    }
+                    field.style.borderColor = 'red';
+                } else {
+                    field.style.borderColor = '';
+                }
+            }
+
+            // Check phone number format
+            const phoneNumber = document.getElementById('phone_number_rider').value;
+            if (!/^\d{10}$/.test(phoneNumber)) {
+                alert('Phone number must be exactly 10 digits!');
+                document.getElementById('phone_number_rider').style.borderColor = 'red';
+                return false;
+            }
+
+            if (!isValid) {
+                alert('Please fill in all required fields!');
+                if (firstEmptyField) {
+                    firstEmptyField.focus();
+                }
+                return false;
+            }
+
+            return true;
+        }
+
+        function validateRiderPasswordInfo() {
+            const requiredFields = ['password_rider', 'confirm_password_rider'];
+
+            let isValid = true;
+            let firstEmptyField = null;
+
+            for (const fieldId of requiredFields) {
+                const field = document.getElementById(fieldId);
+                if (!field.value.trim()) {
+                    isValid = false;
+                    if (!firstEmptyField) {
+                        firstEmptyField = field;
+                    }
+                    field.style.borderColor = 'red';
+                } else {
+                    field.style.borderColor = '';
+                }
+            }
+
+            // Check password length (6-8 characters)
+            const password = document.getElementById('password_rider').value;
+            if (password.length < 6 || password.length > 8) {
+                alert('Password must be between 6-8 characters for security!');
+                document.getElementById('password_rider').style.borderColor = 'red';
+                document.getElementById('password_rider').focus();
+                return false;
+            }
+
+            // Check if passwords match
+            const confirmPassword = document.getElementById('confirm_password_rider').value;
+            if (password !== confirmPassword) {
+                alert('Passwords do not match!');
+                document.getElementById('confirm_password_rider').style.borderColor = 'red';
+                return false;
+            }
+
+            if (!isValid) {
+                alert('Please fill in all password fields!');
+                if (firstEmptyField) {
+                    firstEmptyField.focus();
+                }
+                return false;
+            }
+
+            return true;
+        }
+
+        function validateRiderVehicleInfo() {
+            const requiredFields = ['vehicle_type', 'plate_number', 'vehicle_model', 'year_model'];
+
+            let isValid = true;
+            let firstEmptyField = null;
+
+            for (const fieldId of requiredFields) {
+                const field = document.getElementById(fieldId);
+                if (!field.value.trim()) {
+                    isValid = false;
+                    if (!firstEmptyField) {
+                        firstEmptyField = field;
+                    }
+                    field.style.borderColor = 'red';
+                } else {
+                    field.style.borderColor = '';
+                }
+            }
+
+            if (!isValid) {
+                alert('Please fill in all vehicle information fields!');
+                if (firstEmptyField) {
+                    firstEmptyField.focus();
+                }
+                return false;
+            }
+
+            return true;
+        }
+
+        function validateRiderForm(event) {
+            // Check if all required documents are uploaded
+            const validIdFile = document.getElementById('valid_id_rider');
+            const orCrFile = document.getElementById('or_cr');
+            const nbiFile = document.getElementById('nbi_clearance');
+
+            if (!validIdFile.files || validIdFile.files.length === 0) {
+                alert('Valid ID is required!');
+                validIdFile.style.borderColor = 'red';
+                event.preventDefault();
+                return false;
+            }
+
+            if (!orCrFile.files || orCrFile.files.length === 0) {
+                alert('OR/CR document is required!');
+                orCrFile.style.borderColor = 'red';
+                event.preventDefault();
+                return false;
+            }
+
+            if (!nbiFile.files || nbiFile.files.length === 0) {
+                alert('NBI Clearance is required!');
+                nbiFile.style.borderColor = 'red';
+                event.preventDefault();
+                return false;
+            }
+
+            // Check if terms and conditions are agreed
+            const termsCheckbox = document.getElementById('terms-agreement-rider');
+            if (!termsCheckbox.checked) {
+                alert('You must agree to the Terms and Conditions and Privacy Policy to continue!');
+                termsCheckbox.focus();
+                event.preventDefault();
+                return false;
+            }
+
+            return true;
+        }
+
+        // Close modal when clicking outside
+        window.onclick = function (event) {
+            const userTypeModal = document.getElementById('userTypeModal');
+
+            if (event.target == userTypeModal) {
+                userTypeModal.style.display = "none";
+            }
+        }
+
+        // Handle select label animations
+        function handleSelectLabels() {
+            const selects = document.querySelectorAll('.input-group select');
+
+            selects.forEach(select => {
+                // Function to update label position
+                function updateLabel() {
+                    if (select.value && select.value !== '') {
+                        select.setAttribute('data-selected', 'true');
+                    } else {
+                        select.removeAttribute('data-selected');
+                    }
+                }
+
+                // Update on change
+                select.addEventListener('change', updateLabel);
+
+                // Update on focus
+                select.addEventListener('focus', function () {
+                    const label = this.nextElementSibling;
+                    if (label && label.tagName === 'LABEL') {
+                        label.style.top = '-10px';
+                        label.style.fontSize = '12px';
+                        label.style.color = 'var(--primary-color, #1a1a1a)';
+                        label.style.fontWeight = '600';
+                        label.style.background = 'linear-gradient(135deg, #ffffff 0%, #fafbfc 100%)';
+                        label.style.padding = '2px 8px';
+                        label.style.borderRadius = '6px';
+                        label.style.boxShadow = '0 2px 4px rgba(0, 0, 0, 0.1)';
+                        label.style.letterSpacing = '0.5px';
+                        label.style.textTransform = 'uppercase';
+                    }
+                });
+
+                // Update on blur
+                select.addEventListener('blur', function () {
+                    if (!this.value || this.value === '') {
+                        const label = this.nextElementSibling;
+                        if (label && label.tagName === 'LABEL') {
+                            label.style.top = '20px';
+                            label.style.fontSize = '16px';
+                            label.style.color = 'var(--text-light, #6c757d)';
+                            label.style.fontWeight = '400';
+                            label.style.background = 'none';
+                            label.style.padding = '0';
+                            label.style.borderRadius = '0';
+                            label.style.boxShadow = 'none';
+                            label.style.letterSpacing = '0.2px';
+                            label.style.textTransform = 'none';
+                        }
+                    }
+                });
+
+                // Initial check
+                updateLabel();
+            });
+        }
+
+        // Initialize select labels when DOM is loaded
+        document.addEventListener('DOMContentLoaded', function () {
+            handleSelectLabels();
+        });
+    </script>
+    <!-- Add this script at the bottom of your register.html file -->
+
+</body>
+
+</html>
